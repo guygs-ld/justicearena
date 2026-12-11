@@ -10,7 +10,7 @@ import cssparse
 DEBUG = '--debug' in sys.argv
 PWA = '--no-pwa' not in sys.argv
 rd = lambda f: open(os.path.join(SRC, f), encoding='utf-8').read()
-FILES = ['data.js','art.js','engine.js','app1.js','app2.js','app3.js','app4.js','app5.js','app6.js']
+FILES = ['data.js','art.js','engine.js','core.js','home.js','collection.js','shop.js','duel.js','atelier.js','social.js']
 js = '\n'.join(rd(f) for f in FILES).replace("if(typeof module!=='undefined') module.exports = SNAP;", "")
 css = rd('style.css'); body = rd('body.html')
 if not DEBUG:
@@ -19,7 +19,7 @@ if not DEBUG:
     os.unlink(tmp)
     css = cssparse.emit(cssparse.parse(css), True)
     body = re.sub(r'>\s+<', '><', re.sub(r'\n\s*', '\n', body)).strip()
-meta = '<meta name="claude:search" content="Justice Arena is a superhero card collecting and duel game: open booster packs of 60 comic-style cards, pick one of four heroes with a unique hero power and exclusive card, build 12-card decks and play three-location duels against an AI by dragging cards, mixing Marvel Snap and Hearthstone. Navy and gold comic look, playable on phones. Players can edit cards in a workshop and trade collections.">'
+meta = '<meta name="claude:search" content="Justice Arena is a superhero card collecting and duel game: open booster packs of 10 comic-style cards with damage and health stats, pick one of four heroes with a unique hero power, build 12-card decks and play three-location duels against an AI where facing cards fight each turn, mixing Marvel Snap and Hearthstone. Navy and gold comic look, playable on phones. Players can edit cards in a workshop and trade collections.">'
 pwa_head = '''<link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icons/favicon.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -27,11 +27,37 @@ pwa_head = '''<link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Justice Arena">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">''' if PWA else ''
-pwa_js = '''<script>
-if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost') && window.top===window.self){
-  window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
-}
-</script>''' if PWA else ''
+VER = hashlib.sha1((js+css+body).encode('utf-8')).hexdigest()[:10]
+pwa_js = ('''<script>
+(function(){
+  const APP_VERSION = '__VER__';
+  if(!(location.protocol==='https:' || location.hostname==='localhost') || window.top!==window.self) return;
+  let reg = null;
+  if('serviceWorker' in navigator) window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').then(r=>{ reg = r; }).catch(()=>{}); });
+  /* Bouton « Mise à jour » : apparaît quand une nouvelle version est publiée sur le site */
+  let btn = null;
+  function show(){
+    if(btn) return;
+    btn = document.createElement('button'); btn.className = 'updbtn'; btn.type = 'button';
+    btn.innerHTML = '<span aria-hidden="true">⬆</span> Mise à jour disponible';
+    btn.onclick = async ()=>{
+      btn.disabled = true; btn.textContent = 'Mise à jour…';
+      try{ if(window.caches){ const ks = await caches.keys(); await Promise.all(ks.filter(k=>k.startsWith('justice-arena-')).map(k=>caches.delete(k))); } }catch(e){}
+      try{ if(reg) await reg.update(); }catch(e){}
+      location.reload();
+    };
+    document.body.appendChild(btn);
+  }
+  async function check(){
+    if(btn || !navigator.onLine) return;
+    try{ const r = await fetch('version.json?t='+Date.now(), {cache:'no-store'}); if(!r.ok) return; const d = await r.json(); if(d && d.v && d.v!==APP_VERSION) show(); }catch(e){}
+  }
+  window.addEventListener('load', ()=>setTimeout(check, 2500));
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') check(); });
+  window.addEventListener('online', check);
+  setInterval(check, 10*60*1000);
+})();
+</script>''').replace('__VER__', VER) if PWA else ''
 html = f'''<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -56,7 +82,8 @@ html = f'''<!DOCTYPE html>
 </html>'''
 open(os.path.join(HERE, 'index.html'), 'w', encoding='utf-8').write(html)
 if PWA and os.path.exists(os.path.join(HERE, 'sw.template.js')):
-    ver = hashlib.sha1(html.encode('utf-8')).hexdigest()[:10]
+    ver = VER
+    open(os.path.join(HERE, 'version.json'), 'w', encoding='utf-8').write('{"v":"%s"}\n' % VER)
     sw = open(os.path.join(HERE, 'sw.template.js'), encoding='utf-8').read().replace('__VERSION__', ver)
     open(os.path.join(HERE, 'sw.js'), 'w', encoding='utf-8').write(sw)
 print(f'index.html : {len(html.encode("utf-8"))//1024} Ko' + (' + sw.js (application installable)' if PWA else ''))

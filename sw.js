@@ -1,6 +1,6 @@
 /* Service worker de Justice Arena : jeu disponible hors ligne et démarrage instantané.
    La version est remplacée à chaque build pour que les joueurs reçoivent les mises à jour. */
-const CACHE = 'justice-arena-f041e54634';
+const CACHE = 'justice-arena-77ae6bd272';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-192.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon.png'];
 self.addEventListener('install', e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));
@@ -12,6 +12,8 @@ self.addEventListener('fetch', e=>{
   const req = e.request;
   if(req.method!=='GET') return;
   const url = new URL(req.url);
+  /* Numéro de version : toujours demandé au site, jamais mis en cache */
+  if(url.origin===location.origin && url.pathname.endsWith('/version.json')) return;
   /* Page : réseau d'abord (mises à jour), cache si hors ligne */
   if(req.mode==='navigate'){
     e.respondWith(fetch(req).then(r=>{ const cp = r.clone(); caches.open(CACHE).then(c=>c.put('./index.html', cp)); return r; }).catch(()=>caches.match('./index.html')));

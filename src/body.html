@@ -1,207 +1,167 @@
-<header class="top">
-  <h1 class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 L61 37 L96 37 L68 58 L78 92 L50 72 L22 92 L32 58 L4 37 L39 37Z" fill="currentColor"/></svg>Justice Arena</h1>
-  <div class="topr">
-    <span class="wallet" title="Vos crédits"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 L61 37 L96 37 L68 58 L78 92 L50 72 L22 92 L32 58 L4 37 L39 37Z" fill="currentColor"/></svg><span id="lunes">0</span></span>
-    <button class="iconbtn" id="snd" aria-label="Son activé" title="Son"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="sndw" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
-    <span class="whoami" id="whoami" hidden></span>
+<div id="app">
+<!-- ===== ACCUEIL ===== -->
+<section class="scr" id="s-home" aria-label="Accueil">
+  <header class="hbar">
+    <span class="pill" title="Crédits"><svg class="ic" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 L61 37 L96 37 L68 58 L78 92 L50 72 L22 92 L32 58 L4 37 L39 37Z" fill="currentColor"/></svg><b id="lunes">0</b></span>
+    <div class="rankb" id="h-rank"></div>
+    <button class="iconb" id="h-settings" aria-label="Paramètres"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
+  </header>
+  <div class="hmain">
+    <h1 class="logo">Justice Arena</h1>
+    <div class="giftbar" id="giftbar" hidden><span id="gifttxt"></span><button class="btn sm" id="giftbtn">Récupérer</button></div>
+    <button class="hstage" id="h-stage" aria-label="Changer de deck"></button>
   </div>
-</header>
-<div class="tabsrow"><nav class="tabs" role="tablist" aria-label="Sections">
-  <button role="tab" id="tab-booster" aria-selected="true" aria-controls="view-booster">Boosters</button>
-  <button role="tab" id="tab-album" aria-selected="false" aria-controls="view-album">Collection<span id="count">0/60</span></button>
-  <button role="tab" id="tab-duel" aria-selected="false" aria-controls="view-duel">Duel</button>
-  <button role="tab" id="tab-missions" aria-selected="false" aria-controls="view-missions">Missions<span id="mbadge" class="dot" hidden></span></button>
-  <button role="tab" id="tab-community" aria-selected="false" aria-controls="view-community">Communauté<span id="cmcount"></span></button>
-  <button role="tab" id="tab-atelier" aria-selected="false" aria-controls="view-atelier">Atelier</button>
-</nav></div>
+  <div class="hplay">
+    <button class="sideb" id="h-coll" aria-label="Collection et decks"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 6.5 13.5 4l3 11-9.5 2.5zM15 3.6l5 1.5-2.8 10.4-1.4-5z" opacity=".95"/></svg><small>Collection</small></button>
+    <button class="playbtn" id="h-play"><span>Jouer</span><small id="h-deckn"></small></button>
+    <button class="sideb" id="h-level" aria-label="Difficulté"><span class="lvl-i" id="h-lvli">2</span><small id="h-lvl">Normal</small></button>
+  </div>
+</section>
 
-<main>
-  <section id="view-booster" aria-labelledby="tab-booster">
-        <div class="giftbar" id="giftbar" hidden><span id="gifttxt"></span><button class="btn sm" id="giftbtn">Récupérer</button></div>
-    <div class="packwrap" id="packwrap">
-      <div class="rays" id="rays"></div>
-      <div class="pack" id="pack" role="button" tabindex="0" aria-label="Ouvrir un booster">
-        <div class="pk-top" id="pktop"></div>
-        <div class="pk-main" id="pkmain">
-          <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 L61 37 L96 37 L68 58 L78 92 L50 72 L22 92 L32 58 L4 37 L39 37Z" fill="currentColor"/></svg>
-          <span class="t">Justice Arena</span>
-          <span class="s" id="packsub">Booster de 5 cartes</span>
-        </div>
-      </div>
-      <button class="btn" id="openbtn">Ouvrir un booster</button>
-      <p class="hint" id="packhint">Chaque booster contient 5 cartes. La dernière est toujours au moins rare.</p>
+<!-- ===== COLLECTION ===== -->
+<section class="scr" id="s-collection" hidden aria-label="Collection">
+  <header class="shead"><h2>Collection</h2><span class="shead-r" id="c-count"></span></header>
+  <div class="seg" id="c-seg" role="tablist"><button role="tab" data-sub="heroes" aria-selected="true">Héros &amp; decks</button><button role="tab" data-sub="cards" aria-selected="false">Cartes</button></div>
+  <div class="vbanner" id="vbanner" hidden><span id="vname"></span><button class="btn ghost sm" id="vback">Ma collection</button></div>
+  <div id="c-heroes" class="c-heroes">
+    <div class="hgrid" id="hgrid"></div>
+    <div class="decks">
+      <div class="decks-h"><h3>Mes decks</h3><span id="mdcount"></span></div>
+      <div class="mdlist" id="mdlist"></div>
+      <p class="hint">Touchez un héros pour voir son pouvoir et créer un deck.</p>
     </div>
-    <div id="revealwrap" hidden>
-      <p class="hint" id="revhint">Touchez chaque carte pour la retourner.</p>
-      <div class="reveal" id="reveal"></div>
-      <div class="actions">
-        <button class="btn ghost" id="flipall">Tout retourner</button>
-        <button class="btn" id="again" hidden>Ouvrir un autre booster</button>
-      </div>
-      <p class="summary" id="summary" aria-live="polite"></p>
+  </div>
+  <div id="c-cards" hidden><div class="grid" id="grid"></div></div>
+  <div id="c-edit" class="c-edit" hidden>
+    <div class="ehead">
+      <button class="iconb" id="dkdone" aria-label="Terminer">‹</button>
+      <span class="eha" id="dkha"></span>
+      <input type="text" id="dkname" maxlength="16" aria-label="Nom du deck">
+      <button class="iconb" id="dkmenu" aria-label="Options du deck">⋯</button>
+      <div class="menu" id="demenu" hidden><button id="dkauto">Remplir automatiquement</button><button id="dkclear">Vider le deck</button><button id="dkdel">Supprimer le deck</button></div>
     </div>
-  </section>
-
-  <section id="view-album" aria-labelledby="tab-album" hidden>
-    <div class="vbanner" id="vbanner" hidden><span id="vname"></span><button class="btn ghost" id="vback">Retour à ma collection</button></div>
-    <div class="csub" id="csub" role="tablist" aria-label="Collection">
-      <button role="tab" data-sub="heroes" aria-selected="true">Héros</button>
-      <button role="tab" data-sub="cards" aria-selected="false">Toutes les cartes</button>
-    </div>
-    <div class="hbook" id="hbook">
-      <div class="hpage">
-        <div class="hbanner"><span>Héros</span></div>
-        <div class="hgrid" id="hgrid"></div>
-        <p class="hint" style="margin:10px auto 0">Choisissez un héros pour voir son pouvoir et créer un deck.</p>
-      </div>
-      <aside class="mydecks" aria-label="Mes decks">
-        <div class="mdt">Mes decks</div>
-        <div class="mdlist" id="mdlist"></div>
-        <div class="mdc" id="mdcount"></div>
+    <div class="ebody">
+      <div class="grid pickgrid" id="pgrid"></div>
+      <aside class="dlist" id="dlist" aria-label="Contenu du deck">
+        <button class="dlist-h" id="dlist-h" aria-expanded="false"><span id="dkcount"></span><span class="chev">▲</span></button>
+        <div class="dlist-b" id="dlist-b"></div>
       </aside>
     </div>
-    <div id="cview">
-      <div class="ctitle"><span>Cartes</span></div>
-    </div>
-    <div class="dedit" id="dedit" hidden>
-      <div class="dehead">
-        <button class="hexb" id="dkdone" aria-label="Retour à la collection">‹</button>
-        <div class="dename"><span class="ha" id="dkha"></span><input type="text" id="dkname" maxlength="16" aria-label="Nom du deck"><small id="dkcount"></small></div>
-        <button class="hexb" id="dkmenu" aria-label="Options du deck">☰</button>
-        <div class="demenu" id="demenu" hidden><button id="dkauto">Remplir automatiquement</button><button id="dkclear">Vider le deck</button><button id="dkdel">Supprimer le deck</button></div>
-      </div>
-      <div class="deslots" id="deslots"></div>
-      <p class="dehint" id="dehint"></p>
-    </div>
-    <div class="cbar" id="cbar" hidden>
-      <select id="fsort" aria-label="Trier par"><option value="cost">Coût</option><option value="pow">Puissance</option><option value="name">Nom</option><option value="id">Numéro</option></select>
-      <div class="search"><input type="text" id="fq" placeholder="Rechercher…" aria-label="Rechercher une carte"><button id="fqx" aria-label="Effacer">×</button></div>
-      <select id="ftype" aria-label="Type"><option value="all">Tous types</option><option value="Héros">Héros</option><option value="Vilain">Vilains</option><option value="excl">Exclusives</option></select>
-      <div class="costs" id="fcost"></div>
-      <select id="fst" aria-label="Statut">
-        <option value="all">Toutes</option>
-        <option value="own">Possédées</option>
-        <option value="miss">Manquantes</option>
-        <option value="dup">Doublons</option>
-        <option value="theirs" id="optTheirs" hidden>Que je n'ai pas</option>
-      </select>
-      <button class="rst" id="freset">Reset</button>
-    </div>
-    <div class="grid" id="grid"></div>
-    <div class="fabs"><button class="fab" id="fsortb" aria-label="Changer le tri"><span>⇅</span><small id="fsortl">Coût</small></button><button class="fab" id="ffiltb" aria-label="Filtres" aria-expanded="false"><span>⏷</span><small>Filtres</small></button></div>
-    <div class="reset" id="resetwrap"><button class="btn ghost sm" id="bulk" style="margin-bottom:12px">Démonter les doublons en trop</button><div class="brow"><button class="btn ghost" id="dbg">Debug : tout débloquer</button><button class="btn ghost" id="reset">Réinitialiser la collection</button></div><p class="hint" id="dbgnote" style="margin:10px auto 0"></p></div>
-  </section>
-
-  <section id="view-duel" aria-labelledby="tab-duel" hidden>
-    <div class="dsetup" id="dsetup">
-      <h2 class="sec" style="margin:0">Duel</h2>
-      <div class="heroes" id="heroes"></div>
-      <div class="rankbox" id="rankbox"></div>
-      <label style="display:grid;gap:6px;justify-items:center">Votre deck <select id="dsel"></select></label>
-      <div class="lvls" id="lvls"></div>
-      <button class="btn" id="dgo">Lancer le duel</button>
-      <p class="hint" id="dnote"></p>
-      <details class="rules"><summary>Règles</summary><ul>
-        <li>Le duel dure 6 tours. À chaque tour vous avez autant d'énergie que le numéro du tour.</li>
-        <li>Les deux joueurs posent leurs cartes en même temps, face cachée, sur l'un des 3 lieux (4 cartes maximum par lieu et par joueur). Elles se révèlent quand vous terminez votre tour.</li>
-        <li>Celui qui mène révèle ses cartes en premier. Les effets <b>Révélation</b> se déclenchent à ce moment, les effets <b>Continu</b> restent actifs.</li>
-        <li>Un nouveau lieu se dévoile à chacun des 3 premiers tours, avec son propre effet.</li>
-        <li>Votre héros a une compétence : une fois par tour, payez son coût en énergie et choisissez un lieu. Elle se déclenche après vos cartes. Chaque héros a aussi une légendaire exclusive que lui seul peut jouer.</li>
-        <li>À la fin, gagnez 2 lieux sur 3 en ayant plus de Puissance. En cas d'égalité, la Puissance totale départage.</li>
-        <li>Mise : « Doubler » multiplie la mise par 2 au tour suivant, une fois par joueur. Elle double aussi au dernier tour. Une retraite vous fait perdre seulement la mise actuelle.</li>
-      </ul></details>
-    </div>
-    <div class="sg" id="dgame" hidden>
-      <div class="sgtop"><span class="stake" id="dstake"></span><button class="btn sm" id="dsnap">Doubler</button></div>
-      <div class="hrow e"><button class="hero e" id="heroE" aria-label="Héros adverse"></button><button class="hpc e" id="hpE" aria-label="Compétence adverse"></button><span class="opp" id="opp"></span></div>
-      <div class="arena" id="sgboard"></div>
-      <div class="hrow p"><button class="hero p" id="heroP" aria-label="Votre héros"></button><button class="hpc p" id="dhp"></button></div>
-      <div class="sginfo" id="dinfo"></div>
-      <div class="sghand" id="dhand"></div>
-      <div class="sgctl"><button class="retreat" id="dret">Retraite</button><div class="energy" id="denergy" aria-label="Énergie"></div><button class="endt" id="dend">Fin du tour<small id="dturn"></small></button></div>
-      <details class="dlog"><summary>Journal du duel</summary><ol id="dlogl"></ol></details>
-    </div>
-  </section>
-
-  <section id="view-missions" aria-labelledby="tab-missions" hidden>
-    <div class="panel gift" id="mgift"></div>
-    <h2 class="sec">Missions du jour</h2>
-    <div class="qgrid" id="mquests"></div>
-    <h2 class="sec">Succès</h2>
-    <div class="qgrid" id="machs"></div>
-  </section>
-
-  <section id="view-community" aria-labelledby="tab-community" hidden>
-    <div class="subtabs">
-      <button class="chip" id="sub-players" aria-pressed="true">Collectionneurs</button>
-      <button class="chip" id="sub-trades" aria-pressed="false">Échanges</button>
-    </div>
-    <div id="cm-players">
-      <div class="cheroes heroes" id="cheroes"></div>
-    <div class="cdecks" id="cdecks"></div>
-    <div class="albumhead"><div class="prog"><strong>Collectionneurs</strong><span id="cmsub"></span></div></div>
-      <p class="cmnote" id="cmnote" hidden></p>
-      <div class="plist" id="cmlist"></div>
-    </div>
-    <div id="cm-trades" hidden>
-      <p class="cmnote">Échangez vos doublons contre des cartes de même rareté. Gardez toujours un exemplaire de chaque carte : seuls les doublons sont échangeables.</p>
-      <div class="panel"><b style="font:400 1.3rem var(--serif)">Proposer un échange</b>
-        <div class="nform" id="nform" style="margin-top:10px">
-          <label>Je donne (doublon)<select id="ngive"></select></label>
-          <label>Je cherche (carte manquante)<select id="nwant"></select></label>
-          <button class="btn sm" id="npost">Publier l'offre</button>
-        </div>
-        <p class="hint" id="nmsg" style="text-align:left;margin-top:8px"></p>
-      </div>
-      <h2 class="sec">Mes offres</h2><div id="myoffers"></div>
-      <h2 class="sec">Offres des autres joueurs</h2><div id="alloffers"></div>
-    </div>
-  </section>
-  <section id="view-atelier" aria-labelledby="tab-atelier" hidden>
-    <div class="atop">
-      <div><h2 class="sec" style="margin:0">Atelier des cartes</h2><p class="hint" id="anote" style="text-align:left;max-width:none"></p></div>
-      <div class="search" style="min-width:220px;display:flex"><input type="text" id="aq" placeholder="Rechercher une carte…" aria-label="Rechercher une carte"></div>
-    </div>
-    <div class="atable" id="atable"></div>
-    <div class="reset"><button class="btn ghost sm" id="areset">Tout remettre comme à l'origine</button></div>
-    <input type="file" id="afile" accept="image/*" hidden>
-  </section>
-</main>
-
-<dialog id="welcome" class="mdl" aria-label="Bienvenue">
-  <div class="wbox">
-    <svg class="lg" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 L61 37 L96 37 L68 58 L78 92 L50 72 L22 92 L32 58 L4 37 L39 37Z" fill="currentColor"/></svg>
-    <h2>Bienvenue dans Justice Arena</h2>
-    <p id="wsub">Choisissez un nom pour votre collection.</p>
-    <form id="wform">
-      <input type="text" id="wname" maxlength="20" placeholder="Votre nom" autocomplete="off" aria-label="Votre nom">
-      <p class="werr" id="werr" aria-live="polite"></p>
-      <button type="submit" class="btn" style="width:100%;margin-top:4px">Commencer à jouer</button>
-    </form>
   </div>
-</dialog>
+</section>
+
+<!-- ===== BOUTIQUE (boosters) ===== -->
+<section class="scr" id="s-shop" hidden aria-label="Boosters">
+  <header class="shead"><h2>Boosters</h2></header>
+  <div class="packwrap" id="packwrap">
+    <div class="rays" id="rays"></div>
+    <div class="pack" id="pack" role="button" tabindex="0" aria-label="Ouvrir un booster">
+      <div class="pk-top" id="pktop"></div>
+      <div class="pk-main" id="pkmain"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 L61 37 L96 37 L68 58 L78 92 L50 72 L22 92 L32 58 L4 37 L39 37Z" fill="currentColor"/></svg><span class="t">Justice Arena</span><span class="s">Booster de 5 cartes</span></div>
+    </div>
+    <button class="btn big" id="openbtn">Ouvrir un booster</button>
+    <p class="hint" id="packhint"></p>
+  </div>
+  <div id="revealwrap" hidden>
+    <p class="hint" id="revhint"></p>
+    <div class="reveal" id="reveal"></div>
+    <div class="actions"><button class="btn ghost" id="flipall">Tout retourner</button><button class="btn" id="again" hidden>Ouvrir un autre booster</button></div>
+    <p class="summary" id="summary" aria-live="polite"></p>
+  </div>
+</section>
+
+<!-- ===== MISSIONS ===== -->
+<section class="scr" id="s-missions" hidden aria-label="Missions">
+  <header class="shead"><h2>Missions</h2></header>
+  <div class="panel gift" id="mgift"></div>
+  <h3 class="sub">Missions du jour</h3>
+  <div class="qgrid" id="mquests"></div>
+  <h3 class="sub">Succès</h3>
+  <div class="qgrid" id="machs"></div>
+</section>
+
+<!-- ===== COMMUNAUTÉ ===== -->
+<section class="scr" id="s-social" hidden aria-label="Communauté">
+  <header class="shead"><h2>Communauté</h2></header>
+  <div class="seg"><button id="sub-players" aria-selected="true">Joueurs</button><button id="sub-trades" aria-selected="false">Échanges</button></div>
+  <div id="cm-players"><p class="note" id="cmnote" hidden></p><div class="plist" id="cmlist"></div></div>
+  <div id="cm-trades" hidden>
+    <p class="note">Échangez un exemplaire en trop contre une carte qui vous manque (2 exemplaires maximum utiles par carte).</p>
+    <div class="panel"><b class="ptitle">Proposer un échange</b>
+      <div class="nform" id="nform">
+        <label>Je donne<select id="ngive"></select></label>
+        <label>Je cherche<select id="nwant"></select></label>
+        <button class="btn" id="npost">Publier l'offre</button>
+      </div>
+      <p class="hint" id="nmsg"></p>
+    </div>
+    <h3 class="sub">Mes offres</h3><div id="myoffers"></div>
+    <h3 class="sub">Offres des autres joueurs</h3><div id="alloffers"></div>
+  </div>
+</section>
+
+<!-- ===== ATELIER ===== -->
+<section class="scr" id="s-atelier" hidden aria-label="Atelier">
+  <header class="shead"><button class="iconb" id="a-back" aria-label="Retour">‹</button><h2>Atelier</h2></header>
+  <p class="note" id="anote"></p>
+  <div class="arow-tools"><input type="search" id="aq" placeholder="Rechercher…" aria-label="Rechercher"><button class="btn ghost sm" id="aexport">Exporter</button><button class="btn ghost sm" id="aimport">Importer</button></div>
+  <div class="atable" id="atable"></div>
+  <div class="center"><button class="btn ghost sm" id="areset">Tout remettre comme à l'origine</button></div>
+  <input type="file" id="afile" accept="image/*" hidden><input type="file" id="ajson" accept="application/json,.json" hidden>
+</section>
+
+<!-- ===== DUEL ===== -->
+<section class="scr" id="s-duel" hidden aria-label="Duel">
+  <div class="sg" id="dgame">
+    <div class="sgtop"><span class="stake" id="dstake"></span><button class="btn sm" id="dsnap">Doubler</button></div>
+    <div class="hrow e"><button class="hero e" id="heroE" aria-label="Héros adverse"></button><button class="hpc e" id="hpE" aria-label="Compétence adverse"></button></div>
+    <div class="arena" id="sgboard"></div>
+    <div class="hrow p"><button class="hero p" id="heroP" aria-label="Votre héros"></button><button class="hpc p" id="dhp"></button></div>
+    <div class="sginfo" id="dinfo"></div>
+    <div class="sghand" id="dhand"></div>
+    <div class="sgctl"><button class="retreat" id="dret">Retraite</button><div class="energy" id="denergy" aria-label="Énergie"></div><button class="endt" id="dend">Fin du tour<small id="dturn"></small></button></div>
+  </div>
+</section>
+
+<!-- ===== NAVIGATION ===== -->
+<nav class="bnav" id="bnav" aria-label="Navigation">
+  <button data-go="shop" aria-label="Boosters"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3h12l1 4H5zM5 8h14v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zm4 4v2h6v-2z"/></svg><span>Boosters</span></button>
+  <button data-go="collection" aria-label="Collection"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 7.5 12.5 5l3 11L6 18.5zM14.5 4.3l5.5 1.6-3 11-1.1-4.2z"/></svg><span>Collection</span></button>
+  <button data-go="home" class="main" aria-label="Accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 4 7v10l8 5 8-5V7zm0 4 4.5 2.8L12 11.6 7.5 8.8zM6 10.6l5 3.1v5.6l-5-3.1zm12 0v5.6l-5 3.1v-5.6z"/></svg><span>Jouer</span></button>
+  <button data-go="missions" aria-label="Missions"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3h11l3 3v15H5zm3 6v2h8V9zm0 4v2h8v-2zm0 4v2h5v-2z"/></svg><span>Missions</span><i class="dot" id="mbadge" hidden></i></button>
+  <button data-go="social" aria-label="Communauté"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm8 0a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM1 20c0-4 3-6 7-6s7 2 7 6zm15 0c0-2-.6-3.6-1.8-4.8 3.7-.4 6.8 1.3 6.8 4.8z"/></svg><span>Social</span></button>
+</nav>
+</div>
+
+<!-- ===== FENÊTRES ===== -->
+<dialog id="welcome" class="mdl" aria-label="Bienvenue"><div class="wbox">
+  <h2>Bienvenue dans Justice Arena</h2><p id="wsub">Choisissez votre nom de joueur.</p>
+  <form id="wform"><input type="text" id="wname" maxlength="20" placeholder="Votre nom" autocomplete="off" aria-label="Votre nom"><p class="werr" id="werr" aria-live="polite"></p><button type="submit" class="btn big" style="width:100%">Commencer</button></form>
+</div></dialog>
 <dialog id="confirm" class="mdl" aria-label="Confirmation"><div class="wbox"><h2 id="ctitle"></h2><p id="ctext"></p><div class="brow"><button class="btn ghost" id="ccancel">Annuler</button><button class="btn" id="cok">Confirmer</button></div></div></dialog>
-<dialog id="dover" class="mdl" aria-label="Fin du duel"><div class="wbox dover"><h2 id="dovt"></h2><p id="dovx"></p><div class="brow"><button class="btn ghost" id="dovback">Retour</button><button class="btn" id="dovagain">Rejouer</button></div></div></dialog>
-<dialog id="zoom" aria-label="Carte en grand">
-  <div class="zbox">
-    <div class="ztop" id="ztop"></div>
-    <div id="zcard"></div>
-    <div class="zdesc" id="zdesc"></div>
-    <div class="zactions" id="zactions"></div>
-    <button class="zx" id="zclose" aria-label="Fermer">✕</button>
-  </div>
-</dialog>
-<dialog id="hdlg" class="mdl hdlg" aria-label="Héros">
-  <div class="hbox">
-    <div class="hport" id="hport"></div>
-    <div class="hinfo">
-      <h2 id="hname"></h2><p class="htitle" id="htitle"></p>
-      <div class="hpow" id="hpow"></div>
-      <div class="hleg" id="hleg"></div>
-      <div class="hdecks" id="hdecks"></div>
-      <div class="brow"><button class="btn ghost" id="hclose">Fermer</button><button class="btn" id="hcreate">Créer un deck</button></div>
-    </div>
-  </div>
-</dialog>
+<dialog id="dover" class="mdl" aria-label="Fin du duel"><div class="wbox"><h2 id="dovt"></h2><p id="dovx"></p><div class="brow"><button class="btn ghost" id="dovback">Accueil</button><button class="btn" id="dovagain">Rejouer</button></div></div></dialog>
+<dialog id="settings" class="sheet" aria-label="Paramètres"><div class="sbox">
+  <div class="sbox-h"><h2>Paramètres</h2><button class="iconb" id="st-close" aria-label="Fermer">✕</button></div>
+  <div class="srow"><span>Son</span><button class="toggle" id="st-sound" role="switch" aria-checked="true"><i></i></button></div>
+  <div class="srow"><span>Nom du joueur</span><input type="text" id="st-name" maxlength="20" aria-label="Nom du joueur"></div>
+  <button class="srow link" id="st-atelier"><span>Atelier des cartes</span><small>Photos, noms, statistiques</small></button>
+  <button class="srow link" id="st-unlock"><span id="st-unlockl">Débloquer toutes les cartes</span><small id="st-unlocks">Mode test</small></button>
+  <button class="srow link" id="st-bulk"><span>Démonter les exemplaires en trop</span><small>Au-delà de 2 par carte</small></button>
+  <button class="srow link danger" id="st-reset"><span>Réinitialiser la progression</span><small>Cartes, crédits, decks, rang</small></button>
+  <p class="hint">Justice Arena · jeu de fan non commercial.</p>
+</div></dialog>
+<dialog id="picker" class="sheet" aria-label="Choisir un deck"><div class="sbox">
+  <div class="sbox-h"><h2>Choisir un deck</h2><button class="iconb" id="pk-close" aria-label="Fermer">✕</button></div>
+  <div class="pklist" id="pklist"></div>
+</div></dialog>
+<dialog id="zoom" class="sheet" aria-label="Carte"><div class="sbox zbox">
+  <button class="iconb zx" id="zclose" aria-label="Fermer">✕</button>
+  <div id="zcard"></div><div class="zdesc" id="zdesc"></div><div class="brow" id="zactions"></div>
+</div></dialog>
+<dialog id="hdlg" class="sheet" aria-label="Héros"><div class="sbox hbox">
+  <button class="iconb zx" id="hclose" aria-label="Fermer">✕</button>
+  <div class="hport" id="hport"></div>
+  <div class="hinfo"><h2 id="hname"></h2><p class="htitle" id="htitle"></p><div class="hpow" id="hpow"></div><div class="hdecks" id="hdecks"></div><button class="btn big" id="hcreate">Créer un deck</button></div>
+</div></dialog>
 <div id="flash"></div>
 <div id="toast" role="status" aria-live="polite"></div>

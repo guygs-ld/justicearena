@@ -12,6 +12,8 @@ self.addEventListener('fetch', e=>{
   const req = e.request;
   if(req.method!=='GET') return;
   const url = new URL(req.url);
+  /* Numéro de version : toujours demandé au site, jamais mis en cache */
+  if(url.origin===location.origin && url.pathname.endsWith('/version.json')) return;
   /* Page : réseau d'abord (mises à jour), cache si hors ligne */
   if(req.mode==='navigate'){
     e.respondWith(fetch(req).then(r=>{ const cp = r.clone(); caches.open(CACHE).then(c=>c.put('./index.html', cp)); return r; }).catch(()=>caches.match('./index.html')));
