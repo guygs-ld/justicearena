@@ -6,6 +6,13 @@
 <meta name="theme-color" content="#080f22">
 <title>Justice Arena</title>
 <meta name="claude:search" content="Justice Arena is a superhero card collecting and duel game: open booster packs of 60 comic-style cards, pick one of four heroes with a unique hero power and exclusive card, build 12-card decks and play three-location duels against an AI by dragging cards, mixing Marvel Snap and Hearthstone. Navy and gold comic look, playable on phones. Players can edit cards in a workshop and trade collections.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Justice Arena">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow+Condensed:ital,wght@0,800;1,700;1,800&display=swap" rel="stylesheet">
@@ -2052,6 +2059,11 @@ if(!cfgCanEdit)return;
 if(!(await ask('Tout remettre comme à l\'origine ?','Les héros et toutes les cartes (noms, coûts, puissances, capacités, citations, photos) reviennent à leur version de départ, pour tous les joueurs.','Tout remettre')))return;
 cfg={cards:{},heroes:{}};applyCfg();queueCfgSave();renderAtelier();refreshViews();
 };
+</script>
+<script>
+if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost') && window.top===window.self){
+  window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+}
 </script>
 </body>
 </html>

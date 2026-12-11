@@ -9,14 +9,26 @@ Jeu de cartes à collectionner sur le thème des super-héros, qui mélange Marv
 - **Missions :** missions du jour, succès et rangs.
 - **Atelier :** modifier les héros et les cartes (photo, nom, coût, puissance, capacités, citation).
 
-## Jouer
+## Jouer et installer sur téléphone
 
-Ouvrez `index.html`, ou publiez le dépôt avec GitHub Pages (Settings → Pages → branche `main`, dossier `/`).
+1. Publiez le dépôt avec GitHub Pages : Settings → Pages → Source « Deploy from a branch » → branche `main`, dossier `/ (root)`.
+2. Ouvrez l'adresse donnée par GitHub (par exemple `https://votre-nom.github.io/justice-arena/`) sur votre téléphone.
+3. Installez l'application :
+   - **Android (Chrome)** : menu ⋮ → « Installer l'application » (ou « Ajouter à l'écran d'accueil ») ;
+   - **iPhone / iPad (Safari)** : bouton Partager → « Sur l'écran d'accueil ».
+
+Le jeu s'ouvre alors en plein écran avec son icône, et fonctionne hors ligne après la première visite.
+
+L'installation demande une adresse en HTTPS : elle ne marche pas en ouvrant `index.html` directement depuis les fichiers du téléphone. Pour tester sur ordinateur, `python3 -m http.server` puis `http://localhost:8000` suffit.
 
 ## Structure
 
 ```
 index.html     page complète, générée et minifiée (c'est elle qu'on publie)
+manifest.json  nom, icônes et affichage plein écran de l'application installée
+sw.js          service worker généré par build.py (cache hors ligne, mises à jour)
+sw.template.js modèle du service worker
+icons/         icônes de l'application (normales, « maskable » Android, Apple, favicon)
 build.py       assemble src/ en index.html (nécessite Python 3 et Node.js)
 minjs.js       minifieur JavaScript (utilise le paquet npm « typescript »)
 cssparse.py    lecture et minification du CSS
@@ -38,8 +50,9 @@ Après une modification dans `src/` :
 
 ```
 npm install -g typescript   # une seule fois
-python3 build.py            # page minifiée
+python3 build.py            # page minifiée + application installable
 python3 build.py --debug    # page lisible, sans minification (pas besoin de Node)
+python3 build.py --no-pwa   # sans manifest ni service worker (version pour claude.ai)
 ```
 
 ## Performances
@@ -47,6 +60,8 @@ python3 build.py --debug    # page lisible, sans minification (pas besoin de Nod
 - **Illustrations :** chaque illustration SVG est générée une seule fois puis affichée comme une image en cache. La page contient environ 1 000 éléments au lieu de 6 500.
 - **Effets coûteux :** l'inclinaison des cartes et les reflets ne sont activés qu'avec une souris, et les animations en boucle sont coupées sur écran tactile.
 - **Téléphone :** le duel passe en plein écran, avec des zones tactiles adaptées et la prise en compte des encoches (safe areas).
+
+Chaque build change la version du service worker : les joueurs qui ont installé l'application reçoivent la mise à jour à leur prochaine ouverture avec du réseau.
 
 ## Fonctions limitées hors de claude.ai
 
