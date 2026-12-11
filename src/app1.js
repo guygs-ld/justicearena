@@ -10,10 +10,20 @@ const pad2 = n => String(n).padStart(2,'0');
 const dayKey = (d) => { d = d||new Date(); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); };
 const yesterdayKey = () => { const d = new Date(); d.setDate(d.getDate()-1); return dayKey(d); };
 function hashStr(s){ let h = 2166136261; for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h,16777619); } return h>>>0; }
-let UQ = 0; const uniq = s => { const n = 'u'+(++UQ); return s.replace(/_U_/g, n); };
 const safeImg = u => typeof u==='string' && (/^\/_blob\/[\w-]+$/.test(u) || /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(u) || /^https:\/\//.test(u));
-const ARTC = {}; const artC = c => (c.img && safeImg(c.img)) ? `<img class="artimg" src="${esc(c.img)}" alt="" loading="lazy" decoding="async">` : uniq(ARTC[c.id] || (ARTC[c.id] = art(c)));
-const HARTC = {}; const heroArtC = k => (HEROES[k].img && safeImg(HEROES[k].img)) ? `<img class="artimg" src="${esc(HEROES[k].img)}" alt="" loading="lazy">` : uniq(HARTC[k] || (HARTC[k] = heroArt(k)));
+/* Illustrations : chaque SVG est généré une fois puis servi comme image en cache (DOM léger) */
+const SVGU = {};
+function svgUrl(key, make){
+  if(SVGU[key]) return SVGU[key];
+  let s = make().replace(/_U_/g,'x');
+  if(!/xmlns=/.test(s)) s = s.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ');
+  try{ SVGU[key] = URL.createObjectURL(new Blob([s], {type:'image/svg+xml'})); }
+  catch(e){ SVGU[key] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); }
+  return SVGU[key];
+}
+const imgTag = src => `<img class="artimg" src="${esc(src)}" alt="" decoding="async" draggable="false">`;
+const artC = c => imgTag((c.img && safeImg(c.img)) ? c.img : svgUrl('c'+c.id, ()=>art(c)));
+const heroArtC = k => imgTag((HEROES[k].img && safeImg(HEROES[k].img)) ? HEROES[k].img : svgUrl('h'+k, ()=>heroArt(k)));
 
 function ci(v,min,max){ v = Math.floor(+v); if(!isFinite(v)) return min; return Math.max(min,Math.min(max,v)); }
 function sanitizeCounts(c){
@@ -139,13 +149,14 @@ function cardHTML(c, o={}){
           ${c.cls?`<span class="excl" title="Exclusive ${HEROES[c.cls].n}">★</span>`:''}
           <span class="nm${two?' two':''}" style="--fs:${two?Math.min(fs+2,13):fs}cqw">${esc(c.name)}</span>
         </div>
-        <div class="holo"></div><div class="glare"></div>
+        ${c.rar==='L'?'<div class="holo"></div>':''}${FINE?'<div class="glare"></div>':''}
       </div>
     </div></div>
   </div>`;
 }
-/* Inclinaison et reflets au survol */
-document.addEventListener('pointermove', e=>{
+/* Inclinaison et reflets au survol : seulement avec une souris (inutile et coûteux au doigt) */
+const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
+if(FINE) document.addEventListener('pointermove', e=>{
   const card = e.target.closest && e.target.closest('.card');
   if(!card || card.classList.contains('facedown')) return;
   const r = card.getBoundingClientRect();
@@ -155,7 +166,7 @@ document.addEventListener('pointermove', e=>{
   card.style.setProperty('--mx', (px*100).toFixed(0)+'%');
   card.style.setProperty('--my', (py*100).toFixed(0)+'%');
 });
-document.addEventListener('pointerout', e=>{
+if(FINE) document.addEventListener('pointerout', e=>{
   const card = e.target.closest && e.target.closest('.card');
   if(card && !card.contains(e.relatedTarget)){ ['--rx','--ry','--mx','--my'].forEach(p=>card.style.removeProperty(p)); }
 });
@@ -165,6 +176,7 @@ const TABS = ['booster','album','duel','missions','community','atelier'];
 let viewing = null;
 function showTab(name){
   TABS.forEach(n=>{ $('#view-'+n).hidden = n!==name; $('#tab-'+n).setAttribute('aria-selected', n===name); });
+  document.body.classList.toggle('induel', name==='duel' && typeof duel!=='undefined' && !!duel);
   if(name==='booster') renderBoosterView();
   if(name==='album') renderAlbum();
   if(name==='atelier') renderAtelier();

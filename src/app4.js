@@ -31,7 +31,7 @@ function startDuel(){
   if(!ids) return;
   const others = HERO_KEYS.filter(k=>k!==duelHero), he = others[Math.floor(Math.random()*others.length)];
   duel = {g: SNAP.newGame(ids, SNAP.aiDeck(duelLevel, he), {heroP:duelHero, heroE:he}), level:duelLevel, sel:null, info:null, busy:false, over:false, loan};
-  $('#dsetup').hidden = true; $('#dgame').hidden = false;
+  $('#dsetup').hidden = true; $('#dgame').hidden = false; document.body.classList.add('induel'); window.scrollTo(0,0);
   SND.play('turn'); renderDuel(); playEvents(); banner('Tour 1');
 }
 
@@ -41,8 +41,8 @@ function boardCard(g,c){
   return `<div class="bslot" data-uid="${c.uid}" role="button" tabindex="0" aria-label="${esc(CARD(c.id).name)}, puissance ${p}">${cardHTML(CARD(c.id),{pow:p, powCls:p>b?'up':p<b?'down':''})}</div>`;
 }
 function stagedCard(q){ return `<div class="bslot staged" data-staged="${q.uid}" role="button" tabindex="0" aria-label="${esc(CARD(q.id).name)}, reprendre">${cardHTML(CARD(q.id))}</div>`; }
-const LART = {}; const locArtC = i => uniq(LART[i] || (LART[i] = locArt(i)));
-let HART = null; const hiddenArt = () => uniq(HART || (HART = (()=>{ const r = rng(4242); return '<svg viewBox="0 0 200 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+comicBg(r,225,'hid_U_',100,60)+'<text x="100" y="78" text-anchor="middle" font-size="44" font-weight="800" fill="#fff" opacity=".85" font-family="Barlow Condensed,sans-serif">?</text><rect width="200" height="130" fill="url(#hid_U_v)"/></svg>'; })()));
+const locArtC = i => imgTag(svgUrl('l'+i, ()=>locArt(i)));
+const hiddenArt = () => imgTag(svgUrl('hid', ()=>{ const r = rng(4242); return '<svg viewBox="0 0 200 130" preserveAspectRatio="xMidYMid slice">'+comicBg(r,225,'hid_U_',100,60)+'<text x="100" y="78" text-anchor="middle" font-size="44" font-weight="800" fill="#fff" opacity=".85" font-family="sans-serif">?</text><rect width="200" height="130" fill="url(#hid_U_v)"/></svg>'; }));
 function heroBtn(g,s){
   const H = HEROES[g.hero[s]];
   return `<span class="hp-face">${heroArtC(g.hero[s])}</span><span class="hp-name">${esc(H.n)}</span>`;
@@ -52,6 +52,9 @@ function powerBtn(g,s){
   const state = s==='p' ? (S.hp ? 'Annuler' : S.hpUsed ? 'Utilisée' : '') : (S.hpUsed ? 'Utilisée' : '');
   return `<span class="pc">${P.cost}</span><span class="pn">${esc(P.n)}</span>${state?`<span class="ps">${state}</span>`:''}`;
 }
+/* Cases vides : sur petit écran, on ne garde que la rangée utile */
+const SMALL = matchMedia('(max-width: 700px)');
+function padSlots(n, cap){ if(n>=cap) return 0; if(!SMALL.matches) return cap-n; const row = Math.min(2,cap); return Math.min(cap-n, Math.ceil((n+1)/row)*row - n); }
 function renderDuel(){
   if(!duel) return;
   const g = duel.g, my = !duel.busy && !g.over, sel = duel.sel;
@@ -67,7 +70,7 @@ function renderDuel(){
     const hpSel = sel==='hp', can = my && (hpSel ? SNAP.canPower(g,'p',l) : (selId!=null && SNAP.canPlay(g,'p',sel,l)));
     const hpHere = g.side.p.hp && g.side.p.hp.loc===l && SNAP.heroPw(g,'p').target;
     html += `<div class="lc${selId!=null && my ? (can?' drop':' nodrop') : ''}" data-l="${l}">
-      <div class="ls e">${eside}${'<span class="slotc"></span>'.repeat(Math.max(0,4-ecards.length))}</div>
+      <div class="ls e">${'<span class="slotc"></span>'.repeat(padSlots(ecards.length,4))}${eside}</div>
       <div class="loc">
         <span class="lp e${pe>pp?' lead':''}">${pe}</span>
         <button class="lt${L.rev?'':' hidden'}" data-lt="${l}" aria-label="${L.rev?esc(def.n):'Lieu caché'}">
@@ -77,7 +80,7 @@ function renderDuel(){
         <span class="lp p${pp>pe?' lead':''}">${pp}</span>
         ${hpHere ? `<button class="hpm" data-hpcancel="1">⚡ ${esc(SNAP.heroPw(g,'p').n)} ↩</button>` : ''}
       </div>
-      <div class="ls p">${pside}${'<span class="slotc"></span>'.repeat(Math.max(0,SNAP.capOf(g,l)-pcount))}</div>
+      <div class="ls p">${pside}${'<span class="slotc"></span>'.repeat(padSlots(pcount,SNAP.capOf(g,l)))}</div>
     </div>`;
   }
   $('#sgboard').innerHTML = html;
@@ -97,7 +100,7 @@ function renderDuel(){
   $('#dstake').textContent = st;
   $('#dsnap').disabled = !my || g.snapped.p; $('#dsnap').textContent = g.snapped.p ? 'Mise doublée' : 'Doubler';
   $('#dret').disabled = !my;
-  $('#dinfo').innerHTML = infoHTML(g);
+  $('#dinfo').innerHTML = infoHTML(g); $('#dinfo').classList.toggle('idle', !duel.info && duel.sel==null && !duel.busy);
   $('#dlogl').innerHTML = g.log.slice(-40).map(t=>`<li>${esc(t)}</li>`).join('');
 }
 function infoHTML(g){
@@ -255,6 +258,6 @@ function finishDuel(){
   $('#dovt').textContent = title; $('#dovx').textContent = text;
   setTimeout(()=>{ if(!$('#dover').open) $('#dover').showModal(); }, 400);
 }
-$('#dovback').onclick = ()=>{ $('#dover').close(); duel = null; renderDuelSetup(); };
-$('#dovagain').onclick = ()=>{ $('#dover').close(); duel = null; renderDuelSetup(); startDuel(); };
+$('#dovback').onclick = ()=>{ $('#dover').close(); duel = null; document.body.classList.remove('induel'); renderDuelSetup(); };
+$('#dovagain').onclick = ()=>{ $('#dover').close(); duel = null; document.body.classList.remove('induel'); renderDuelSetup(); startDuel(); };
 $('#dover').addEventListener('cancel', e=>{ e.preventDefault(); $('#dovback').click(); });
