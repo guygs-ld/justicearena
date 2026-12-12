@@ -29,8 +29,8 @@ const BASE = CARDS.map(c=>({n:c.name, c:c.cost, a:c.atk, h:c.hp, f:c.flav}));
 
 /* Compétences de héros possibles : [effet, texte, cible un lieu ?] */
 const HPT = [
- ['dmgOne:N','Inflige N dégâts à la carte adverse la plus dangereuse du lieu choisi.',true],
- ['dmgAll:N','Inflige N dégâts à toutes les cartes adverses du lieu choisi.',true],
+ ['dmgOne:N','Inflige N dégâts à la carte adverse la plus dangereuse du lieu choisi (au héros adverse si le lieu est vide).',true],
+ ['dmgAll:N','Inflige N dégâts à toutes les cartes adverses du lieu choisi (au héros adverse si le lieu est vide).',true],
  ['heal:N','Rend N vie à vos cartes du lieu choisi.',true],
  ['buffAtk:N','+N dégâts à vos cartes du lieu choisi.',true],
  ['buffHp:N','+N vie maximum à vos cartes du lieu choisi.',true],
@@ -63,20 +63,20 @@ const LOCS = [
   {k:'plain',  n:"Métropolis",          t:"Aucun effet.", hue:205},
   {k:'forge',  n:"Forteresse de Solitude", t:"Les cartes jouées ici gagnent +2 dégâts.", hue:190},
   {k:'marsh',  n:"Marais de Houma",     t:"Les cartes ici ont -1 dégât.", hue:110},
-  {k:'sing',   n:"Asile d'Arkham",      t:"Après le tour 4, plus aucune carte ne peut être jouée ici.", hue:270},
+  {k:'sing',   n:"Asile d'Arkham",      t:"Après le tour 7, plus aucune carte ne peut être jouée ici.", hue:270},
   {k:'light',  n:"Phare de Blüdhaven",  t:"Une seule carte par joueur ici.", hue:220},
   {k:'lib',    n:"Daily Planet",        t:"Quand vous jouez une carte ici, piochez une carte.", hue:45},
   {k:'altar',  n:"Tour du Destin",      t:"Fin de tour : les cartes ici gagnent +1 vie.", hue:50},
   {k:'them',   n:"Thémyscira",          t:"Les cartes jouées ici gagnent +2 vie.", hue:30},
   {k:'peak',   n:"Watchtower",          t:"Les cartes de coût 1 ou 2 ici ont +2 dégâts.", hue:240},
   {k:'arena',  n:"Apokolips",           t:"Les cartes de coût 5 ou plus jouées ici gagnent +3 vie.", hue:15},
-  {k:'spring', n:"Hall de Justice",     t:"Quand ce lieu se révèle, chaque joueur pioche deux cartes.", hue:200},
-  {k:'ruin',   n:"Zone Fantôme",        t:"Quand ce lieu se révèle, toutes les cartes ici sont détruites.", hue:285},
-  {k:'garden', n:"Smallville",          t:"Quand ce lieu se révèle, chaque joueur reçoit un Renfort ici.", hue:80},
+  {k:'spring', n:"Hall de Justice",     t:"Quand ce lieu apparaît, chaque joueur pioche deux cartes.", hue:200},
+  {k:'ruin',   n:"Zone Fantôme",        t:"Quand ce lieu apparaît, toutes les cartes ici sont détruites.", hue:285},
+  {k:'garden', n:"Smallville",          t:"Quand ce lieu apparaît, chaque joueur reçoit un Renfort ici.", hue:80},
   {k:'market', n:"Gotham City",         t:"Au début de chaque tour, le joueur qui mène ici gagne +1 énergie.", hue:250}
 ];
 
 /* Économie et decks */
 const BOOSTER_COST = 100, START_LUNES = 500, DISMANTLE = 20, CRAFT = 120;
-const DECK_MAX = 12, COPY_MAX = 2;
+const DECK_MAX = 18, COPY_MAX = 2;
 const RANKS = ['Recrue','Acolyte','Justicier','Gardien','Champion','Héros','Légende','Icône'];

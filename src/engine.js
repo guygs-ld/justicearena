@@ -1,13 +1,16 @@
 /* ============================================================
-   MOTEUR DE DUEL (sans DOM) : 3 lieux, 6 tours, énergie = n° du tour.
+   MOTEUR DE DUEL (sans DOM) : 2 lieux, 10 tours, énergie = n° du tour.
+   Au tour 5, les deux lieux changent.
    Les cartes se posent face cachée puis se révèlent. À la fin de chaque
    tour, combat dans chaque lieu : chaque carte frappe celle d'en face
-   (ou la première carte adverse du lieu s'il n'y a personne en face).
-   Après le tour 6, chaque lieu revient au camp qui a le plus de vie.
+   (ou la première carte adverse du lieu). S'il n'y a aucune carte adverse
+   dans le lieu, elle frappe le héros adverse.
+   Les héros commencent à 0 PV et les dégâts s'ajoutent : après 10 tours,
+   le héros qui a le plus de PV perd.
    ============================================================ */
 const SNAP = (function(){
   let UID = 1;
-  const NLOC = 3, CAP = 4, TURNS = 6, HANDMAX = 7;
+  const NLOC = 2, CAP = 4, TURNS = 10, CHANGE = 5, HANDMAX = 7, MAXE = 10;
   const other = s => s==='p' ? 'e' : 'p';
   const rnd = n => Math.floor(Math.random()*n);
   function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; }
@@ -18,7 +21,7 @@ const SNAP = (function(){
   function newGame(dp, de, o){
     o = o||{};
     const pool = shuffle(LOCS.map((l,i)=>i));
-    const g = {turn:0, locs:pool.slice(0,NLOC).map(i=>({i, rev:false})), board:{p:[[],[],[]], e:[[],[],[]]},
+    const g = {turn:0, locs:pool.splice(0,NLOC).map(i=>({i, rev:false})), pool, dmg:{p:0, e:0}, board:{p:[[],[]], e:[[],[]]},
       side:{p:mkSide(dp), e:mkSide(de)}, dead:0, log:[], ev:[], over:false, winner:null, stake:1, pend:0,
       snapped:{p:false,e:false}, retreat:null, hero:{p:o.heroP||'sup', e:o.heroE||'bat'}, queue:[], first:'p', played:{p:0,e:0}};
     for(let i=0;i<3;i++){ draw(g,'p',true); draw(g,'e',true); }
@@ -41,11 +44,9 @@ const SNAP = (function(){
   }
   const locHp = (g,s,l) => g.board[s][l].reduce((t,c)=>t+Math.max(0,c.hp),0);
   const locAtk = (g,s,l) => g.board[s][l].reduce((t,c)=>t+atkOf(g,c),0);
-  function standing(g){
-    let wp = 0, we = 0, tp = 0, te = 0;
-    for(let l=0;l<NLOC;l++){ const p = locHp(g,'p',l), e = locHp(g,'e',l); tp += p; te += e; if(p>e) wp++; else if(e>p) we++; }
-    return {wp, we, tp, te};
-  }
+  /* PV des héros : ils partent de 0, les dégâts s'ajoutent, le plus haut perd */
+  const standing = g => ({dp:g.dmg.p, de:g.dmg.e});
+  function hitHero(g,s,n,uid){ if(n<=0) return; g.dmg[s] += n; ev(g,'face',{s, n, uid}); }
 
   /* ---------- placement ---------- */
   const capOf = (g,l) => locK(g,l)==='light' ? 1 : CAP;
@@ -66,7 +67,7 @@ const SNAP = (function(){
     const t = mk(tid,s,l,slot,true); t.turn = g.turn; g.board[s][l].push(t); ev(g,'tok',{uid:t.uid, s, loc:l}); return t;
   }
   function locked(g,s,l){
-    if(locK(g,l)==='sing' && g.turn>4) return 'Ce lieu est fermé après le tour 4.';
+    if(locK(g,l)==='sing' && g.turn>7) return 'Ce lieu est fermé après le tour 7.';
     return '';
   }
   function canPlay(g,s,hi,l,slot){
@@ -104,8 +105,8 @@ const SNAP = (function(){
   function runPower(g,s,l){
     const P = heroPw(g,s), f = P.fx.split(':'), N = +f[1]||0, o = other(s), mine = g.board[s][l], theirs = g.board[o][l];
     switch(f[0]){
-      case 'dmgOne': { const t = theirs.slice().sort((a,b)=>danger(g,b)-danger(g,a))[0]; if(t) hurt(g,t,N); break; }
-      case 'dmgAll': theirs.forEach(t=>hurt(g,t,N)); break;
+      case 'dmgOne': { const t = theirs.slice().sort((a,b)=>danger(g,b)-danger(g,a))[0]; if(t) hurt(g,t,N); else hitHero(g,o,N); break; }
+      case 'dmgAll': if(theirs.length) theirs.forEach(t=>hurt(g,t,N)); else hitHero(g,o,N); break;
       case 'heal': mine.forEach(t=>{ const h = Math.min(N, t.max - t.hp); if(h>0){ t.hp += h; ev(g,'heal',{uid:t.uid, n:h}); } }); break;
       case 'buffAtk': mine.forEach(t=>{ t.atk += N; ev(g,'buff',{uid:t.uid, n:N}); }); break;
       case 'buffHp': mine.forEach(t=>{ t.max += N; t.hp += N; ev(g,'heal',{uid:t.uid, n:N}); }); break;
@@ -125,8 +126,7 @@ const SNAP = (function(){
   function retreat(g,s){ if(g.over) return; g.over = true; g.retreat = s; g.winner = other(s); for(const x of ['p','e']){ g.side[x].staged = []; g.side[x].hp = null; } ev(g,'over',{w:g.winner}); }
   function endTurn(g){
     if(g.over) return;
-    const st = standing(g);
-    g.first = st.wp>st.we ? 'p' : st.we>st.wp ? 'e' : (st.tp>st.te ? 'p' : st.te>st.tp ? 'e' : (Math.random()<.5?'p':'e'));
+    g.first = g.dmg.p<g.dmg.e ? 'p' : g.dmg.e<g.dmg.p ? 'e' : (Math.random()<.5?'p':'e');
     const a = g.first, b = other(a), hp = x => g.side[x].hp ? [g.side[x].hp] : [];
     g.queue = g.side[a].staged.concat(hp(a), g.side[b].staged, hp(b));
     for(const x of ['p','e']){ if(g.side[x].hp) g.side[x].hpUsed = true; g.side[x].staged = []; g.side[x].hp = null; }
@@ -152,13 +152,13 @@ const SNAP = (function(){
       for(const s of ['p','e']){
         const o = other(s), foes = g.board[o][l].slice().sort((a,b)=>a.slot-b.slot);
         for(const c of g.board[s][l]){
-          const a = atkOf(g,c); if(a<=0 || !foes.length) continue;
-          const t = foes.find(f=>f.slot===c.slot) || foes[0];
-          hits.push([c,t,a]);
+          const a = atkOf(g,c); if(a<=0) continue;
+          const t = foes.length ? (foes.find(f=>f.slot===c.slot) || foes[0]) : null;
+          hits.push([c,t,a,o]);
         }
       }
     }
-    hits.forEach(([c,t,a])=>{ ev(g,'atk',{uid:c.uid, tgt:t.uid}); hurt(g,t,a); });
+    hits.forEach(([c,t,a,o])=>{ ev(g,'atk',{uid:c.uid, tgt:t ? t.uid : 0}); if(t) hurt(g,t,a); else hitHero(g,o,a,c.uid); });
     if(hits.length) log(g, 'Combat dans les lieux.');
     return hits.length;
   }
@@ -177,34 +177,42 @@ const SNAP = (function(){
   function finishTurn(g){ while(g.queue.length) revealNext(g); strike(g); afterCombat(g); }
   function startTurn(g){
     g.turn++;
-    if(g.turn<=NLOC){
-      const l = g.turn-1; g.locs[l].rev = true; ev(g,'loc',{l}); const k = LOCS[g.locs[l].i].k;
+    if(g.turn===CHANGE){
+      /* les deux lieux changent ; les cartes déjà posées restent */
+      for(let l=0;l<NLOC;l++){ g.pool.push(g.locs[l].i); g.locs[l] = {i:g.pool.shift(), rev:false}; }
+      ev(g,'change',{});
+    }
+    if(g.turn===1 || g.turn===CHANGE) for(let l=0;l<NLOC;l++){
+      g.locs[l].rev = true; ev(g,'loc',{l}); const k = LOCS[g.locs[l].i].k;
       if(k==='spring'){ for(let i=0;i<2;i++){ draw(g,'p'); draw(g,'e'); } }
       if(k==='ruin'){ g.board.p[l].concat(g.board.e[l]).forEach(c=>{ c.hp = 0; }); reap(g); }
       if(k==='garden'){ addToken(g,'p',l,TOKEN_ID); addToken(g,'e',l,TOKEN_ID); }
+      if(k==='light') for(const s of ['p','e']){ const arr = g.board[s][l]; if(arr.length>1){ arr.sort((a,b)=>a.slot-b.slot); g.board[s][l] = arr.slice(0,1); g.board[s][l][0].slot = 0; } }
     }
     for(let l=0;l<NLOC;l++) if(locK(g,l)==='market'){ const p = locHp(g,'p',l), e = locHp(g,'e',l); if(p!==e) g.side[p>e?'p':'e'].bonus++; }
     while(g.pend>0){ g.stake *= 2; g.pend--; }
-    for(const s of ['p','e']){ const S = g.side[s]; S.energy = g.turn + S.bonus; S.bonus = 0; S.hpUsed = false; S.hp = null; draw(g,s); }
+    for(const s of ['p','e']){ const S = g.side[s]; S.energy = Math.min(MAXE, g.turn) + S.bonus; S.bonus = 0; S.hpUsed = false; S.hp = null; draw(g,s); }
     ev(g,'turn',{t:g.turn});
   }
   function endGame(g){
     while(g.pend>0){ g.stake *= 2; g.pend--; }
-    const st = standing(g); g.over = true;
-    g.winner = st.wp>st.we ? 'p' : st.we>st.wp ? 'e' : (st.tp>st.te ? 'p' : st.te>st.tp ? 'e' : null);
+    g.over = true;
+    g.winner = g.dmg.p<g.dmg.e ? 'p' : g.dmg.e<g.dmg.p ? 'e' : null;
     ev(g,'over',{w:g.winner});
   }
 
   /* ---------- IA ---------- */
   function clone(g){ return JSON.parse(JSON.stringify(Object.assign({}, g, {log:[], ev:[]}))); }
   function evalFor(g,s){
-    const o = other(s), v = [];
+    const o = other(s), left = Math.max(0, TURNS - g.turn);
+    let d = (g.dmg[o] - g.dmg[s]) * 1.2;
     for(let l=0;l<NLOC;l++){
-      const d = (locHp(g,s,l) - locHp(g,o,l)) + .6*(locAtk(g,s,l) - locAtk(g,o,l));
-      v.push(Math.tanh(d/6) * (g.locs[l].rev ? 1 : .75));
+      const mine = g.board[s][l], theirs = g.board[o][l];
+      d += (locHp(g,s,l) - locHp(g,o,l))*.35 + (locAtk(g,s,l) - locAtk(g,o,l))*.55;
+      /* menace : attaque libre sur le héros au prochain tour */
+      if(left>0){ if(!theirs.length) d += locAtk(g,s,l)*.6; if(!mine.length) d -= locAtk(g,o,l)*.6; }
     }
-    v.sort((a,b)=>b-a);
-    return v[0] + v[1] + v[2]*.45;
+    return Math.tanh(d/10)*3;
   }
   function simulate(g,s,plan,pl){
     const x = clone(g); x.side[other(s)].staged = []; x.side[other(s)].hp = null;
@@ -220,7 +228,7 @@ const SNAP = (function(){
     const plan = [], order = ids.slice().sort((a,b)=>C(b).cost-C(a).cost);
     for(const id of order){
       let bestL = -1, bestS = -1e9;
-      for(const l of (random ? shuffle([0,1,2]) : [0,1,2])){
+      for(const l of (random ? shuffle([0,1]) : [0,1])){
         const x = simulate(g,s,plan.concat([[id,l]])); if(!x) continue;
         const v = random ? Math.random() : evalFor(x,s);
         if(v>bestS){ bestS = v; bestL = l; }
@@ -233,7 +241,7 @@ const SNAP = (function(){
   }
   function aiPlan(g,s,level){
     const S = g.side[s], H = S.hand.slice(), E = S.energy;
-    if(level===0){ const plan = []; let e = E; shuffle(H.slice()).forEach(id=>{ if(C(id).cost<=e && Math.random()<.85){ plan.push(id); e -= C(id).cost; } }); return assign(g,s,plan,true); }
+    if(level===0){ const plan = []; let e = E; shuffle(H.slice()).forEach(id=>{ if(C(id).cost<=e && Math.random()<.85){ plan.push(id); e -= C(id).cost; } }); return assign(g,s,plan,Math.random()<.35); }
     const subs = [], n = H.length;
     for(let m=1;m<(1<<n);m++){ let cost = 0, ids = []; for(let i=0;i<n;i++) if(m&(1<<i)){ cost += C(H[i]).cost; ids.push(H[i]); } if(cost<=E) subs.push({ids, cost, val: ids.reduce((a,id)=>a+C(id).atk+C(id).hp,0)}); }
     subs.sort((a,b)=>b.cost-a.cost || b.val-a.val);
@@ -263,12 +271,12 @@ const SNAP = (function(){
     if(level===2 && g.turn>=5 && g.stake>=2 && r.sc<-1.9 && Math.random()<.6) retreat(g,s);
   }
 
-  /* ---------- decks (12 cartes, 2 copies max) ---------- */
+  /* ---------- decks (18 cartes, 2 copies max) ---------- */
   function buildDeck(counts, noise){
     const pool = CARDS.map(c=>c.id).filter(id=>!counts || counts[id]>0);
     const sc = id => { const c = C(id); return (c.atk + c.hp)/Math.max(1,c.cost) + Math.random()*noise; };
     const deck = [];
-    const want = {1:3,2:3,3:2,4:2,5:1,6:1};
+    const want = {1:4,2:4,3:3,4:3,5:2,6:2};
     const have = {};
     const sorted = pool.slice().sort((a,b)=>sc(b)-sc(a));
     for(let pass=0; pass<3 && deck.length<DECK_MAX; pass++){
@@ -286,7 +294,7 @@ const SNAP = (function(){
   const autoDeck = counts => buildDeck(counts, 1.5);
   const loanDeck = () => buildDeck(null, 4);
 
-  return {NLOC, CAP, TURNS, newGame, atkOf, locHp, locAtk, standing, canPlay, stage, unstage, canPower, stagePower, cancelPower, heroPw,
+  return {NLOC, CAP, TURNS, CHANGE, newGame, atkOf, locHp, locAtk, standing, canPlay, stage, unstage, canPower, stagePower, cancelPower, heroPw,
     snap, retreat, endTurn, revealNext, strike, reap, afterCombat, finishTurn, aiTurn, aiDeck, autoDeck, loanDeck, locked, locK, capOf, freeSlot, slotFree, findCard, other};
 })();
 if(typeof module!=='undefined') module.exports = SNAP;

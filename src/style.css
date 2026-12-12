@@ -643,3 +643,22 @@ body.dragging .hcw.sel{opacity:.25}
   .cons .endt span{font-size:.78rem}
   #s-duel .sghand{height:clamp(100px,18dvh,150px)}
 }
+
+/* ---- 2 lieux ---- */
+#s-duel .arena{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lt{aspect-ratio:2/1!important}
+.lt .ln{top:14%}
+.lt .lx{display:block!important;font-size:clamp(.62rem,2.6vw,.82rem);bottom:8%}
+.endt .tbar{display:none}
+.endt{padding-bottom:4px!important}
+/* PV du héros : goutte rouge, le plus haut perd */
+#s-duel .hero .hp-lead{display:none}
+#s-duel .hero .hp-pv{position:absolute;right:-12px;bottom:4px;z-index:2;display:grid;place-items:center;min-width:36px;height:40px;padding:4px 4px 0;
+  clip-path:path('M18 0 C18 0 36 18 36 26 A18 14 0 0 1 0 26 C0 18 18 0 18 0Z');background:radial-gradient(circle at 40% 60%,#ff8a7a,#d8302a 55%,#7e100c);color:#fff;font:400 1.2rem/1 var(--comic);text-shadow:0 2px 0 rgba(0,0,0,.5)}
+#s-duel .hero .hp-pv.worse{filter:drop-shadow(0 0 6px rgba(255,80,60,.9))}
+#s-duel .hero.shake{animation:hshake .45s}
+@keyframes hshake{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.lt{aspect-ratio:5/2!important}
+.lt .ln{top:10%}
+#s-duel .sghand{height:clamp(100px,17dvh,160px)}
+.arena .lc{gap:6px}

@@ -9,10 +9,12 @@ Une seule page HTML, sans serveur. Installable sur téléphone (PWA).
 
 ## Règles
 - 10 cartes, chacune avec un coût, des **dégâts** et de la **vie**. Pas de pouvoirs pour l'instant.
-- Deck de 12 cartes, 2 exemplaires maximum.
-- 3 lieux, 6 tours, énergie = numéro du tour. Jusqu'à 4 cartes par camp et par lieu.
-- Fin de chaque tour : les cartes face à face s'infligent leurs dégâts ; une carte à 0 vie est détruite.
-- Après 6 tours, chaque lieu revient au camp qui a le plus de vie restante. 2 lieux sur 3 = victoire.
+- Deck de 18 cartes, 2 exemplaires maximum.
+- 2 lieux, 10 tours, énergie = numéro du tour. Au tour 5, les deux lieux changent (les cartes restent).
+- Jusqu'à 4 cartes par camp et par lieu, sur la case de votre choix.
+- Fin de chaque tour : chaque carte frappe la carte adverse en face (ou la première du lieu).
+  S'il n'y a aucune carte adverse dans le lieu, elle frappe le **héros** adverse.
+- Les héros commencent à 0 PV et les dégâts s'ajoutent. Après 10 tours, le héros qui a **le plus de PV perd**.
 - 4 héros, chacun avec une compétence (une fois par tour).
 
 ## Photos des cartes

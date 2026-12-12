@@ -23,8 +23,8 @@ function sideGrid(g, s, l){
 const WIDE = matchMedia('(min-width: 900px)');
 WIDE.addEventListener('change', ()=>{ if(duel && current==='duel') renderDuel(); });
 function heroBtn(g,s){
-  const st = SNAP.standing(g), n = s==='p' ? st.wp : st.we;
-  return `<span class="hp-face">${heroArtC(g.hero[s])}</span><span class="hp-name">${esc(HEROES[g.hero[s]].n)}</span><span class="hp-lead" title="Lieux menés">${n}<small>/3</small></span>`;
+  const n = g.dmg[s], o = g.dmg[SNAP.other(s)];
+  return `<span class="hp-face">${heroArtC(g.hero[s])}</span><span class="hp-name">${esc(HEROES[g.hero[s]].n)}</span><span class="hp-pv${n>o?' worse':''}" title="PV : le plus haut perd">${n}</span>`;
 }
 function powerBtn(g,s){
   const P = HEROES[g.hero[s]].pw, S = g.side[s];
@@ -36,19 +36,17 @@ function renderDuel(){
   const g = duel.g, my = !duel.busy && !g.over, sel = duel.sel;
   const selId = (sel!=null && sel!=='hp') ? g.side.p.hand[sel] : (sel==='hp' ? -1 : null);
   let html = '';
-  for(let l=0;l<3;l++){
+  for(let l=0;l<SNAP.NLOC;l++){
     const L = g.locs[l], def = LOCS[L.i], pe = SNAP.locHp(g,'e',l), pp = SNAP.locHp(g,'p',l);
     const can = my && (sel==='hp' ? SNAP.canPower(g,'p',l) : (selId!=null && SNAP.canPlay(g,'p',sel,l)));
     const hpHere = g.side.p.hp && g.side.p.hp.loc===l && SNAP.heroPw(g,'p').target;
     html += `<div class="lc${selId!=null && my ? (can?' drop':' nodrop') : ''}" data-l="${l}">
       <div class="ls e">${sideGrid(g,'e',l)}</div>
       <div class="loc">
-        <span class="lp e${pe>pp?' lead':''}" title="Vie totale adverse">${pe}</span>
         <button class="lt${L.rev?'':' hidden'}" data-lt="${l}" aria-label="${L.rev?esc(def.n):'Lieu caché'}">
           <span class="la">${L.rev ? locArtC(L.i) : hiddenArt()}</span><span class="lshade"></span>
-          <span class="ln">${L.rev ? esc(def.n) : '?'}</span><span class="lx">${L.rev ? esc(def.t) : `Révélé au tour ${l+1}`}</span>
+          <span class="ln">${L.rev ? esc(def.n) : '?'}</span><span class="lx">${L.rev ? esc(def.t) : ''}</span>
         </button>
-        <span class="lp p${pp>pe?' lead':''}" title="Votre vie totale">${pp}</span>
         ${hpHere ? `<button class="hpm" data-hpcancel="1">⚡ ${esc(SNAP.heroPw(g,'p').n)} ↩</button>` : ''}
       </div>
       <div class="ls p">${sideGrid(g,'p',l)}</div>
@@ -90,7 +88,7 @@ window.addEventListener('resize', ()=>{ if(duel && current==='duel') fitDuel(); 
 /* Bulle d'information : pouvoir du héros, effet du lieu, statistiques d'une carte */
 function tipHTML(g, i){
   if(i.k==='card'){ const c = CARD(i.id); return `<b>${esc(c.name)}</b><span class="tst"><i class="a">${i.atk}</i> dégâts · <i class="h">${Math.max(0,i.hp)}</i> vie${i.max!=null && i.max!==i.hp ? ` / ${i.max}` : ''}${i.cost!=null ? ` · coût ${i.cost}` : ''}</span><p>${c.token ? 'Jeton. ' : ''}Aucun pouvoir pour l'instant.</p>`; }
-  if(i.k==='hero'){ const H = HEROES[g.hero[i.s]]; return `<b>${esc(H.n)}${i.s==='e'?' (adversaire)':''}</b><p><em>${esc(H.pw.n)} · ${H.pw.cost} énergie</em><br>${esc(H.pw.txt)}${i.s==='p'?' Une fois par tour.':''}</p>`; }
+  if(i.k==='hero'){ const H = HEROES[g.hero[i.s]]; return `<b>${esc(H.n)}${i.s==='e'?' (adversaire)':''}</b><span class="tst"><i class="h">${g.dmg[i.s]}</i> PV · le plus haut perd au tour ${SNAP.TURNS}</span><p><em>${esc(H.pw.n)} · ${H.pw.cost} énergie</em><br>${esc(H.pw.txt)}${i.s==='p'?' Une fois par tour.':''}</p>`; }
   if(i.k==='loc'){ const L = g.locs[i.l]; return L.rev ? `<b>${esc(LOCS[L.i].n)}</b><p>${esc(LOCS[L.i].t)}</p>` : `<b>Lieu caché</b><p>Il se révèle au début du tour ${i.l+1}.</p>`; }
   return '';
 }
@@ -117,6 +115,8 @@ function playEvents(){
     if(e.k==='reveal'||e.k==='tok'){ if(el) el.classList.add('pop'); snd('flip'); }
     else if(e.k==='atk'){ if(el) el.classList.add(el.closest('.ls.p') ? 'lunge-p' : 'lunge-e'); snd('hit'); }
     else if(e.k==='hit'){ floatOn(el, '-'+e.n, false); }
+    else if(e.k==='face'){ const h = $(e.s==='p'?'#heroP':'#heroE'); floatOn(h, '+'+e.n+' PV', false); h.classList.remove('shake'); void h.offsetWidth; h.classList.add('shake'); snd('hit'); }
+    else if(e.k==='change'){ setTimeout(()=>banner('Les terrains changent !'), 50); snd('cast'); }
     else if(e.k==='heal'){ floatOn(el, '+'+e.n, true); snd('heal'); }
     else if(e.k==='buff'){ if(e.n) floatOn(el, '+'+e.n+'⚔', true); snd('heal'); }
     else if(e.k==='die'){ snd('die'); }
@@ -207,9 +207,9 @@ $('#dgame').addEventListener('click', e=>{
   if(duel.sel!=null){ duel.sel = null; renderDuel(); }
 });
 /* ---- minuteur : 30 secondes par tour ---- */
-const TURN_MS = 30000;
+const TURN_TIMER = false, TURN_MS = 30000;
 let turnT = 0, turnEnd = 0, lastBeep = 0;
-function startTimer(){ stopTimer(); turnEnd = Date.now() + TURN_MS; lastBeep = 0; turnT = setInterval(tickTimer, 200); tickTimer(); }
+function startTimer(){ stopTimer(); if(!TURN_TIMER) return; turnEnd = Date.now() + TURN_MS; lastBeep = 0; turnT = setInterval(tickTimer, 200); tickTimer(); }
 function stopTimer(){ clearInterval(turnT); turnT = 0; const b = $('#dend'); if(b){ b.classList.remove('hurry'); b.style.setProperty('--t', 1); } }
 function tickTimer(){
   if(!duel || duel.over || duel.busy || current!=='duel'){ stopTimer(); return; }
@@ -240,7 +240,7 @@ $('#dend').onclick = async ()=>{
   if(duel!==D) return;
   if(SNAP.strike(g)){ renderDuel(); playEvents(); await wait(650);
     const dead = [];
-    for(const s of ['p','e']) for(let l=0;l<3;l++) g.board[s][l].forEach(c=>{ if(c.hp<=0) dead.push(c.uid); });
+    for(const s of ['p','e']) for(let l=0;l<SNAP.NLOC;l++) g.board[s][l].forEach(c=>{ if(c.hp<=0) dead.push(c.uid); });
     dead.forEach(u=>{ const el = document.querySelector(`.bslot[data-uid="${u}"]`); if(el) el.classList.add('dying'); });
     if(dead.length) await wait(480);
   }
@@ -248,7 +248,7 @@ $('#dend').onclick = async ()=>{
   SNAP.afterCombat(g); D.busy = false; renderDuel(); playEvents();
   if(g.over) return setTimeout(finishDuel, 600);
   startTimer();
-  banner(g.turn===SNAP.TURNS ? 'Dernier tour' : `Tour ${g.turn}`);
+  if(g.turn!==SNAP.CHANGE) banner(g.turn===SNAP.TURNS ? 'Dernier tour' : `Tour ${g.turn}`);
 };
 $('#dret').onclick = async ()=>{
   if(!duel || duel.busy || duel.over) return;
@@ -266,12 +266,12 @@ function finishDuel(){
   else { save.st.l++; cubes = -st; lunes = g.retreat==='p' ? 0 : 5; }
   const before = rankInfo(save.rank).i, r0 = save.rank;
   save.rank = Math.max(0, save.rank + cubes); cubes = save.rank - r0; addLunes(lunes); persist(); renderDuel();
-  const ws = SNAP.standing(g);
+  const pv = `Vos PV : ${g.dmg.p} · l'ombre : ${g.dmg.e}.`;
   if(g.retreat==='e'){ title = 'Victoire !'; text = "L'ombre a battu en retraite."; }
   else if(g.retreat==='p'){ title = 'Retraite'; text = 'Vous avez quitté le duel.'; }
-  else if(won){ title = 'Victoire !'; text = `Vous gagnez ${ws.wp} lieu${ws.wp>1?'x':''} sur 3.`; }
-  else if(draw){ title = 'Égalité'; text = "Personne ne l'emporte."; }
-  else { title = 'Défaite'; text = `L'ombre gagne ${ws.we} lieu${ws.we>1?'x':''} sur 3.`; }
+  else if(won){ title = 'Victoire !'; text = `${pv} Votre héros a le moins de PV.`; }
+  else if(draw){ title = 'Égalité'; text = `${pv} Personne ne l'emporte.`; }
+  else { title = 'Défaite'; text = `${pv} Votre héros a le plus de PV.`; }
   text += ` ${cubes>0?'+':''}${cubes} point${Math.abs(cubes)>1?'s':''} de rang${lunes?`, +${lunes} crédits`:''}.`;
   const after = rankInfo(save.rank); if(after.i>before) text += ` Nouveau rang : ${after.name} !`;
   SND.play(won?'win':'lose');

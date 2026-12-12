@@ -94,7 +94,7 @@ $('#dlist-h').onclick = ()=>{ const b = $('#dlist-h'); b.setAttribute('aria-expa
 $('#dkname').addEventListener('input', e=>{ const d = save.decks[editDeck]; if(d){ d.n = e.target.value.slice(0,16) || 'Deck'; persist(); } });
 $('#dkmenu').onclick = ()=>{ $('#demenu').hidden = !$('#demenu').hidden; };
 document.addEventListener('click', e=>{ if(!e.target.closest('#dkmenu, #demenu')) $('#demenu').hidden = true; });
-$('#dkauto').onclick = ()=>{ const d = save.decks[editDeck]; if(!d) return; d.ids = SNAP.autoDeck(save.counts); SND.play('rare'); deckChanged(); if(d.ids.length<DECK_MAX) toast('Pas assez d\'exemplaires pour 12 cartes : ouvrez des boosters.'); };
+$('#dkauto').onclick = ()=>{ const d = save.decks[editDeck]; if(!d) return; d.ids = SNAP.autoDeck(save.counts); SND.play('rare'); deckChanged(); if(d.ids.length<DECK_MAX) toast(`Pas assez d'exemplaires pour ${DECK_MAX} cartes.`); };
 $('#dkclear').onclick = ()=>{ const d = save.decks[editDeck]; if(d){ d.ids = []; deckChanged(); } };
 $('#dkdone').onclick = ()=>{ const d = save.decks[editDeck]; editDeck = null; colSub = 'cards'; if(d && deckReady(d)){ save.sel = 'd:'+save.decks.indexOf(d); persist(); } SND.play('click'); RENDER.collection(); };
 $('#dkdel').onclick = async ()=>{
