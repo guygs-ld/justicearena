@@ -22,7 +22,10 @@ function sideGrid(g, s, l){
 }
 const WIDE = matchMedia('(min-width: 900px)');
 WIDE.addEventListener('change', ()=>{ if(duel && current==='duel') renderDuel(); });
-function heroBtn(g,s){ return `<span class="hp-face">${heroArtC(g.hero[s])}</span><span class="hp-name">${esc(HEROES[g.hero[s]].n)}</span>`; }
+function heroBtn(g,s){
+  const st = SNAP.standing(g), n = s==='p' ? st.wp : st.we;
+  return `<span class="hp-face">${heroArtC(g.hero[s])}</span><span class="hp-name">${esc(HEROES[g.hero[s]].n)}</span><span class="hp-lead" title="Lieux menés">${n}<small>/3</small></span>`;
+}
 function powerBtn(g,s){
   const P = HEROES[g.hero[s]].pw, S = g.side[s];
   const state = s==='p' ? (S.hp ? 'Annuler' : S.hpUsed ? 'Utilisée' : '') : (S.hpUsed ? 'Utilisée' : '');
@@ -76,7 +79,7 @@ function fitDuel(){
   const sg = $('#dgame'), de = document.documentElement;
   sg.style.removeProperty('--lsw');
   for(let k=0;k<4;k++){
-    const over = de.scrollHeight - innerHeight; if(over<=1) break;
+    const ar = $('#sgboard'), over = Math.max(de.scrollHeight - innerHeight, ar.scrollHeight - ar.clientHeight); if(over<=1) break;
     const ls = sg.querySelector('.ls'); if(!ls) break;
     let R = 0; ['e','p'].forEach(s=>{ let m = 1; sg.querySelectorAll('.ls.'+s).forEach(x=>{ m = Math.max(m, Math.ceil(x.children.length/(WIDE.matches?4:2))); }); R += m; });
     const w = ls.getBoundingClientRect().width;

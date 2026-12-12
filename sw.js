@@ -1,6 +1,6 @@
 /* Service worker de Justice Arena : jeu disponible hors ligne et démarrage instantané.
    La version est remplacée à chaque build pour que les joueurs reçoivent les mises à jour. */
-const CACHE = 'justice-arena-99fd1dfb70';
+const CACHE = 'justice-arena-5f993c0739';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-192.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon.png'];
 self.addEventListener('install', e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));

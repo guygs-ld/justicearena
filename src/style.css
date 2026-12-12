@@ -574,3 +574,72 @@ body.dragging .hcw.sel{opacity:.25}
 .lc.drop .ls.p{box-shadow:none}
 .lc.drop .ls.p .slotc[data-slot]{border-color:rgba(255,215,90,.55);background:rgba(255,215,90,.07);cursor:pointer}
 .lc.drop .ls.p .slotc.hover,.lc.drop .ls.p .slotc[data-slot]:hover{border-style:solid;border-color:#ffd75a;background:rgba(255,215,90,.25)}
+
+/* ================= HÉROS FAÇON HEARTHSTONE ================= */
+.cons{position:relative;flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:4px 4px;z-index:4}
+/* console décorative derrière le portrait */
+.cons::before{content:"";position:absolute;left:0;right:0;top:50%;height:58%;transform:translateY(-50%);z-index:-1;
+  clip-path:polygon(0 30%,22% 0,78% 0,100% 30%,100% 70%,78% 100%,22% 100%,0 70%);
+  background:linear-gradient(180deg,rgba(255,255,255,.08),transparent 40%),linear-gradient(90deg,#16244c,#26407e 30%,#2c4a8e 50%,#26407e 70%,#16244c)}
+.cons.e::before{background:linear-gradient(180deg,rgba(255,255,255,.08),transparent 40%),linear-gradient(90deg,#3a1420,#6a2433 30%,#7a2b3b 50%,#6a2433 70%,#3a1420)}
+.cons::after{content:"";position:absolute;left:18%;right:18%;top:50%;height:calc(58% + 4px);transform:translateY(-50%);z-index:-1;border-top:2px solid rgba(230,195,92,.55);border-bottom:2px solid rgba(230,195,92,.55)}
+.cons .cl{display:flex;align-items:center;justify-content:flex-start;min-width:0}
+.cons .cr{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+/* portrait en arche */
+#s-duel .hero{position:relative;width:84px;height:100px;border-radius:50% 50% 10px 10px / 34% 34% 10px 10px;padding:0;border:0;background:#0b0e17;
+  box-shadow:0 0 0 3px #e6c35c,0 0 0 6px #3a2a0c,0 0 0 7px #0b0e17,0 10px 22px rgba(0,0,0,.6)}
+#s-duel .hero .hp-face{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
+#s-duel .hero .hp-face img{width:100%;height:100%;object-fit:cover;display:block}
+#s-duel .hero .hp-name{display:block;position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);white-space:nowrap;max-width:118%;overflow:hidden;text-overflow:ellipsis;
+  padding:3px 9px;border-radius:6px;font:400 .82rem/1 var(--comic);letter-spacing:.04em;text-transform:uppercase;color:#fff;background:linear-gradient(180deg,#2d6ee0,#123f8f);box-shadow:0 0 0 2px #0b0e17}
+#s-duel .hero.e .hp-name{background:linear-gradient(180deg,#d8443a,#7e1712)}
+#s-duel .hero .hp-lead{position:absolute;right:-12px;bottom:6px;z-index:2;display:grid;place-items:center;grid-auto-flow:column;align-items:baseline;gap:1px;min-width:34px;height:34px;padding:0 4px;border-radius:50% 50% 50% 50%/45% 45% 55% 55%;
+  background:radial-gradient(circle at 40% 35%,#ffe58a,#e0a000 60%,#8a5a00);color:#111;font:400 1.15rem/1 var(--comic);box-shadow:0 0 0 2px #0b0e17}
+#s-duel .hero .hp-lead small{font-size:.65rem}
+/* compétence : anneau orné, gemme de coût */
+#s-duel .hpc{position:relative;width:56px;height:56px;margin:0;border-radius:50%;box-shadow:0 0 0 4px #7a5a22,0 0 0 6px #e6c35c,0 0 0 8px #0b0e17;flex:none}
+#s-duel .hpc .pc{top:-14px;width:26px;height:26px;border-radius:0;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);box-shadow:none;background:radial-gradient(circle at 40% 35%,#8fc4ff,#1f5fe0 60%,#0d3384)}
+#s-duel .hpc.ok{box-shadow:0 0 0 4px #2f9a4f,0 0 0 6px #4cff7a,0 0 0 8px #0b0e17,0 0 18px rgba(76,255,122,.7)}
+#s-duel .hpc.staged{box-shadow:0 0 0 4px #7a5a22,0 0 0 6px var(--gold),0 0 0 8px #0b0e17,0 0 18px rgba(255,194,26,.7)}
+#s-duel .hpc .ps{bottom:-12px}
+/* commandes intégrées aux consoles */
+.cons .energy{width:52px;height:52px;display:grid;place-content:center;justify-items:center;line-height:1}
+.cons .energy b{font:400 1.7rem/1 var(--comic)}
+.cons .energy small{font:800 .45rem/1 var(--sans);text-transform:uppercase;letter-spacing:.05em}
+.cons .endt{min-width:0;width:auto;padding:0 10px 7px!important;min-height:48px}
+.cons .endt span{font-size:.95rem;white-space:nowrap}
+.cons .retreat{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;clip-path:none;font:400 1.1rem/1 var(--sans);background:rgba(216,68,58,.85);box-shadow:0 0 0 2px #0b0e17}
+.cons.e .ehand{max-width:100%}
+.cons.e .ehand .eb{width:min(30px,12cqw)}
+/* terrain et main */
+#s-duel .sg{display:flex;flex-direction:column;gap:6px}
+#s-duel .arena{padding:6px 0}
+.cons.p{margin-top:2px}
+#s-duel .sghand{flex:0 0 auto;height:clamp(110px,20dvh,180px);padding:6px 0 0;container-type:size;display:flex;justify-content:center;align-items:flex-start}
+.hcw{--hw:min(30cqw,calc(100cqh*5/7),140px)}
+@media (min-width:640px){
+  #s-duel .hero{width:104px;height:124px}
+  #s-duel .hpc{width:66px;height:66px}
+  .cons .energy{width:64px;height:64px}.cons .energy b{font-size:2.1rem}
+  .cons .endt span{font-size:1.2rem}.cons .endt{padding:0 18px 7px!important}
+  .cons.e .ehand .eb{width:min(44px,12cqw)}
+}
+
+.cons .endt{padding:4px 10px 9px!important;min-width:68px}
+.cons .endt span{font-size:.85rem;line-height:.95;text-align:center;white-space:normal}
+.cons .endt small{font-size:.68rem}
+#s-duel .arenaw{display:flex}
+#s-duel .arena{flex:1;min-height:0}
+@media (min-width:640px){.cons .endt{min-width:110px}.cons .endt span{font-size:1.05rem}}
+@media (max-width:374px),(max-height:720px){
+  .cons{gap:6px}
+  #s-duel .hero{width:70px;height:84px}
+  #s-duel .hero .hp-name{font-size:.72rem;bottom:-9px}
+  #s-duel .hero .hp-lead{min-width:30px;height:30px;font-size:1rem;right:-10px}
+  #s-duel .hpc{width:46px;height:46px}
+  #s-duel .hpc .pc{width:22px;height:22px;top:-12px;font-size:.9rem}
+  .cons .energy{width:46px;height:46px}.cons .energy b{font-size:1.45rem}
+  .cons .endt{min-width:60px;padding:3px 8px 9px!important}
+  .cons .endt span{font-size:.78rem}
+  #s-duel .sghand{height:clamp(100px,18dvh,150px)}
+}
