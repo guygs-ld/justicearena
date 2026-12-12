@@ -335,9 +335,6 @@ body.induel #toast{bottom:150px}
 .sg>*{min-width:0}
 .sgtop{position:absolute;left:0;right:0;top:8px;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none}.sgtop>*{pointer-events:auto}.sg{position:relative}
 .stake{font:400 1.05rem/1 var(--comic);letter-spacing:.04em;color:var(--gold);border:1.5px solid rgba(255,194,26,.55);border-radius:999px;padding:.45em .8em;background:rgba(5,10,28,.8)}
-.hrow{position:relative;z-index:4;display:flex;justify-content:center;align-items:flex-end;gap:10px}
-.hrow.e{margin-bottom:-32px}
-.hrow.p{margin-top:-32px}
 .hero{position:relative;width:72px;height:72px;border-radius:50%;padding:0;border:0;background:#0b0e17;box-shadow:0 0 0 3px #e6c35c,0 0 0 6px #0b0e17,0 8px 18px rgba(0,0,0,.6)}
 .hero .hp-face{position:absolute;inset:0;border-radius:50%;overflow:hidden}
 .hero .hp-face img{width:100%;height:100%;display:block;object-fit:cover}
@@ -410,7 +407,6 @@ body.induel #toast{bottom:150px}
 .ghost-drag{--w:100%;position:fixed;left:0;top:0;z-index:300;pointer-events:none;margin:0}
 body.dragging{cursor:grabbing}
 body.dragging .hcw.sel{opacity:.25}
-.sgctl{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin-top:4px;padding-bottom:max(8px,var(--safe-b))}
 .retreat,.endt{min-height:52px;border:0;color:#fff;font:400 1.15rem/1 var(--comic);letter-spacing:.05em;text-transform:uppercase;padding:0 1em}
 .retreat{justify-self:start;background:linear-gradient(180deg,#d8443a,#7e1712);clip-path:polygon(0 0,100% 0,88% 100%,0 100%);padding-right:1.4em}
 .endt{justify-self:end;display:grid;justify-items:center;align-content:center;gap:2px;min-width:118px;background:linear-gradient(180deg,#9b5cff,#4a1fa8);clip-path:polygon(12% 0,100% 0,100% 100%,0 100%);padding-left:1.4em}
@@ -448,19 +444,7 @@ body.dragging .hcw.sel{opacity:.25}
 @media (min-width:900px){.c-heroes{grid-template-columns:1fr}.hgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 /* ---- duel ---- */
-#s-duel .sg{height:100dvh;grid-template-rows:auto auto auto 1fr auto;padding-top:max(6px,env(safe-area-inset-top))}
-.hrow{justify-content:center}
-.hrow .hpc{position:absolute;left:calc(50% + 44px);bottom:6px;margin:0}
-.hrow.e .hpc{bottom:auto;top:10px}
-.hero.e{width:60px;height:60px}
-.hrow.e{margin-bottom:-28px}
-.ehand{position:absolute;right:calc(50% + 40px);top:8px;display:flex;align-items:center;gap:6px}
-.ehand .ebk{display:flex}
-.ehand .ebk i{width:20px;height:28px;margin-left:-11px;border-radius:4px;background:radial-gradient(circle at 50% 40%,#2b64c4,#0c1c40 70%);box-shadow:0 0 0 1.5px var(--gold),0 0 0 3px #0b0e17}
-.ehand .ebk i:first-child{margin-left:0}
-.ehand b{min-width:24px;height:24px;display:grid;place-items:center;border-radius:12px;background:#0b0e17;border:1.5px solid var(--gold);color:var(--gold);font:400 1rem/1 var(--comic)}
 .ls{width:min(100%,var(--lsw,190px))}
-.sghand{padding-top:16px}
 .tip{position:absolute;z-index:30;width:min(260px,calc(100% - 8px));padding:10px 12px;border-radius:12px;background:rgba(7,12,28,.97);border:1.5px solid var(--gold);box-shadow:0 10px 26px rgba(0,0,0,.6);font-size:.88rem;line-height:1.35;animation:tipin .15s ease-out}
 .tip b{display:block;font:800 italic 1.05rem/1.1 var(--serif);text-transform:uppercase;color:#fff}
 .tip p{margin:4px 0 0;color:#cfd8ea}
@@ -469,5 +453,70 @@ body.dragging .hcw.sel{opacity:.25}
 .tip .tst i{font-style:normal;display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:50%;color:#fff;font:400 .95rem/1 var(--comic)}
 .tip .tst .a{background:#f0a400}.tip .tst .h{background:var(--red)}
 @keyframes tipin{from{opacity:0;transform:translateY(4px)}}
-@media (min-width:640px){.hero.e{width:80px;height:80px}.hrow.e{margin-bottom:-38px}.hrow .hpc{left:calc(50% + 58px)}.ehand{right:calc(50% + 54px)}}
 @media (min-width:900px){.ls{width:min(100%,var(--lsw,100%))}}
+
+/* ================= DUEL : disposition du croquis ================= */
+#s-duel .sg{height:100dvh;max-width:min(1100px,100%);display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:0;padding:max(6px,env(safe-area-inset-top)) 0 max(6px,var(--safe-b))}
+/* Haut : main adverse à gauche, compétence puis héros à droite */
+.etop{display:flex;align-items:center;gap:8px;padding:0 2px 8px}
+.ehand{flex:1;min-width:0;display:flex;align-items:center;container-type:inline-size}
+.ehand .eb{flex:0 0 auto;width:min(48px,15cqw);aspect-ratio:5/7;border-radius:6px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 3px,transparent 3px 6px),radial-gradient(circle at 50% 40%,#2b64c4,#0c1c40 70%);box-shadow:0 0 0 1.5px var(--gold),0 0 0 3px #0b0e17;margin-left:min(6px,calc((100cqw - 34px - var(--n)*min(48px,15cqw))/(var(--n) - 1)))}
+.ehand .eb:first-child{margin-left:0}
+.ehand .ecount{margin-left:10px;min-width:28px;height:28px;display:grid;place-items:center;border-radius:14px;background:#0b0e17;border:1.5px solid var(--gold);color:var(--gold);font:400 1.05rem/1 var(--comic)}
+.etop .hpc{flex:none;margin:0;width:48px;height:48px}
+.hero{flex:none}
+.hero.e{width:74px;height:74px}
+/* Terrain */
+.arenaw{position:relative;min-height:0;display:grid}
+#s-duel .arena{padding:8px 4px 46px;min-height:0}
+.arena .lc{grid-template-rows:1fr auto 1fr}
+.acts{position:absolute;right:8px;bottom:-20px;z-index:5;display:flex;align-items:center;gap:8px}
+.acts .retreat{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;clip-path:none;font-size:1.2rem;font-family:var(--sans);box-shadow:0 0 0 2px #0b0e17}
+.acts .endt{min-height:48px;min-width:112px;font-size:1.05rem;box-shadow:0 0 0 2px #0b0e17}
+.acts .endt small{font-size:.85rem}
+/* Bas : héros et compétence à gauche, main à droite */
+.pbot{display:flex;align-items:flex-end;gap:8px;margin-top:-40px;position:relative;z-index:4;padding:0 2px}
+.pme{position:relative;flex:none;display:flex;align-items:flex-end;gap:6px;padding-bottom:4px}
+.hero.p{width:84px;height:84px}
+.pme .hpc{margin:0 0 2px;width:50px;height:50px}
+.pme .energy{position:absolute;left:58px;top:-8px;width:36px;height:36px;font-size:1.3rem;box-shadow:0 0 0 2px #cfe6ff,0 0 0 4px #0b0e17,0 0 14px rgba(60,150,255,.7);z-index:3}
+.sghand{flex:1;min-width:0;min-height:0;display:flex;justify-content:flex-end;align-items:flex-end;padding:46px 0 0;container-type:inline-size}
+.hcw{flex:0 0 auto;width:min(72px,24cqw);margin:0 0 0 min(4px,calc((100cqw - var(--n)*min(72px,24cqw))/(var(--n) - 1)));transform:none}
+.hcw:first-child{margin-left:0}
+.hcw.sel{transform:translateY(-14px) scale(1.06)}
+.sghand .hint{margin:0 auto 20px}
+@media (min-width:640px){
+  .hero.e{width:88px;height:88px}.hero.p{width:100px;height:100px}
+  .pme .energy{left:72px;width:44px;height:44px;font-size:1.6rem}
+  .ehand .eb{width:min(60px,15cqw)}
+  .hcw{width:min(110px,22cqw)}
+  .acts .endt{min-width:150px;font-size:1.3rem}
+  .pme .hpc{width:58px;height:58px}
+}
+.sg .hp-name{display:none}
+.ls.p{align-content:start}
+.ls.e{align-content:end}
+
+/* La main prend toute la place restante sous le terrain */
+#s-duel .sg{grid-template-rows:auto auto minmax(0,1fr)}
+.pbot{min-height:0;align-items:stretch}
+.pme{align-self:flex-start;padding-top:0}
+.sghand{container-type:size;height:100%;padding:0;margin-top:62px;align-items:center}
+.hcw{width:min(28cqw,calc((100cqh - 22px)*5/7),130px)}
+.sghand .hint{align-self:center}
+/* Mise en page finale du duel : colonne, la main remplit le bas */
+#s-duel .sg{display:flex;flex-direction:column}
+#s-duel .etop,#s-duel .arenaw{flex:none}
+.pbot{flex:1;min-height:0;margin-top:0;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:stretch;gap:6px}
+.pme{margin-top:-40px;align-self:start}
+.sghand{height:100%;margin:0;padding:30px 0 4px;box-sizing:border-box;container-type:size;display:flex;justify-content:flex-end;align-items:center}
+.hcw{width:min(30cqw,calc(100cqh*5/7),140px)}
+.pme{flex-direction:column;align-items:center;gap:4px;width:88px}
+.pme .hpc{margin:0}
+.pme .energy{left:56px;top:-6px}
+.hcw{width:min(42cqw,calc(100cqh*5/7),150px)}
+.hcw.sel{z-index:6}
+@media (min-width:640px){.pme{width:104px}.pme .energy{left:70px}}
+.hcw{--hw:min(42cqw,calc(100cqh*5/7),150px);width:var(--hw);margin-left:min(4px,calc((100cqw - var(--n)*var(--hw))/(var(--n) - 1)))}
+.hcw:first-child{margin-left:0}
+.sghand{justify-content:center}

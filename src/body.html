@@ -109,11 +109,23 @@
 <!-- ===== DUEL ===== -->
 <section class="scr" id="s-duel" hidden aria-label="Duel">
   <div class="sg" id="dgame">
-    <div class="hrow e"><div class="ehand" id="ehand" aria-label="Main adverse"></div><button class="hero e" id="heroE" aria-label="Héros adverse"></button><button class="hpc e" id="hpE" aria-label="Compétence adverse"></button></div>
-    <div class="arena" id="sgboard"></div>
-    <div class="hrow p"><button class="hero p" id="heroP" aria-label="Votre héros"></button><button class="hpc p" id="dhp"></button></div>
-    <div class="sghand" id="dhand"></div>
-    <div class="sgctl"><button class="retreat" id="dret">Retraite</button><div class="energy" id="denergy" aria-label="Énergie"></div><button class="endt" id="dend">Fin du tour<small id="dturn"></small></button></div>
+    <div class="etop">
+      <div class="ehand" id="ehand" aria-label="Main adverse"></div>
+      <button class="hpc e" id="hpE" aria-label="Compétence adverse"></button>
+      <button class="hero e" id="heroE" aria-label="Héros adverse"></button>
+    </div>
+    <div class="arenaw">
+      <div class="arena" id="sgboard"></div>
+      <div class="acts"><button class="retreat" id="dret" aria-label="Battre en retraite">⚑</button><button class="endt" id="dend">Fin du tour<small id="dturn"></small></button></div>
+    </div>
+    <div class="pbot">
+      <div class="pme">
+        <button class="hero p" id="heroP" aria-label="Votre héros"></button>
+        <span class="energy" id="denergy" aria-label="Énergie"></span>
+        <button class="hpc p" id="dhp"></button>
+      </div>
+      <div class="sghand" id="dhand"></div>
+    </div>
     <div class="tip" id="dinfo" role="status" hidden></div>
   </div>
 </section>

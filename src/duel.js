@@ -19,9 +19,7 @@ function sideGrid(g, s, l){
   if(s==='p') g.side.p.staged.filter(q=>q.loc===l).forEach(q=>{ cards[q.slot] = stagedCard(q); });
   if(WIDE.matches) return [0,1,2,3].map(i=>cards[i] || (i<cap ? '<span class="slotc"></span>' : '<span></span>')).join('');
   const order = s==='e' ? [2,3,0,1] : [0,1,2,3];
-  /* sur téléphone : on masque la rangée du fond si elle est vide */
-  const back = s==='e' ? [2,3] : [2,3], used = back.some(i=>cards[i]) || [0,1].every(i=>cards[i] || i>=cap);
-  return order.map(i=>{ if(cards[i]) return cards[i]; if(i>=cap) return '<span></span>'; if(back.includes(i) && !used) return ''; return '<span class="slotc"></span>'; }).join('');
+  return order.map(i=>cards[i] || (i<cap ? '<span class="slotc"></span>' : '<span></span>')).join('');
 }
 const WIDE = matchMedia('(min-width: 900px)');
 WIDE.addEventListener('change', ()=>{ if(duel && current==='duel') renderDuel(); });
@@ -62,13 +60,15 @@ function renderDuel(){
   hb.className = 'hpc p' + (sel==='hp'?' sel':'') + (used?' used':'') + (staged?' staged':'') + (!staged && !used && ok?' ok':'');
   hb.setAttribute('aria-label', `${HEROES[g.hero.p].n} : ${SNAP.heroPw(g,'p').n}, ${SNAP.heroPw(g,'p').cost} énergie`);
   const H = g.side.p.hand;
-  $('#dhand').innerHTML = H.length ? H.map((id,i)=>{ const c = CARD(id), okc = my && SNAP.canPlay(g,'p',i); return `<div class="hcw${okc?' ok':' no'}${sel===i?' sel':''}" data-hand="${i}" role="button" tabindex="0" aria-label="${esc(c.name)}, coût ${c.cost}, ${c.atk} dégâts, ${c.hp} vie" style="--i:${(i - (H.length-1)/2).toFixed(2)}">${cardHTML(c)}</div>`; }).join('') : '<p class="hint">Votre main est vide.</p>';
+  $('#dhand').style.setProperty('--n', Math.max(2,H.length));
+  $('#dhand').innerHTML = H.length ? H.map((id,i)=>{ const c = CARD(id), okc = my && SNAP.canPlay(g,'p',i); return `<div class="hcw${okc?' ok':' no'}${sel===i?' sel':''}" data-hand="${i}" role="button" tabindex="0" aria-label="${esc(c.name)}, coût ${c.cost}, ${c.atk} dégâts, ${c.hp} vie" >${cardHTML(c)}</div>`; }).join('') : '<p class="hint">Votre main est vide.</p>';
   $('#denergy').textContent = g.side.p.energy;
   $('#dturn').textContent = `${g.turn}/${SNAP.TURNS}`;
   $('#dend').disabled = !my;
   $('#dret').disabled = !my;
   const n = g.side.e.hand.length;
-  $('#ehand').innerHTML = `<span class="ebk">${'<i></i>'.repeat(Math.min(n,7))}</span><b>${n}</b>`;
+  $('#ehand').style.setProperty('--n', Math.max(2,n));
+  $('#ehand').innerHTML = '<i class="eb"></i>'.repeat(Math.min(n,7)) + `<b class="ecount">${n}</b>`;
   $('#ehand').setAttribute('aria-label', `L'ombre a ${n} carte${n>1?'s':''} en main`);
   fitDuel();
 }
