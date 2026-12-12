@@ -5,7 +5,7 @@ let duel = null;
 function startDuel(ids, hero, loan){
   const others = HERO_KEYS.filter(k=>k!==hero), he = others[Math.floor(Math.random()*others.length)];
   duel = {g: SNAP.newGame(ids, SNAP.aiDeck(0), {heroP:hero, heroE:he}), level:0, sel:null, busy:false, over:false, loan, hero, ids};
-  go('duel'); SND.play('turn'); renderDuel(); playEvents(); banner('Tour 1');
+  go('duel'); SND.play('turn'); renderDuel(); playEvents(); banner('Tour 1'); startTimer();
 }
 RENDER.duel = ()=>{ if(duel) renderDuel(); };
 
@@ -27,7 +27,7 @@ function heroBtn(g,s){ return `<span class="hp-face">${heroArtC(g.hero[s])}</spa
 function powerBtn(g,s){
   const P = HEROES[g.hero[s]].pw, S = g.side[s];
   const state = s==='p' ? (S.hp ? 'Annuler' : S.hpUsed ? 'Utilisée' : '') : (S.hpUsed ? 'Utilisée' : '');
-  return `<span class="pc">${P.cost}</span><span class="pn">${esc(P.n)}</span>${state?`<span class="ps">${state}</span>`:''}`;
+  return `<span class="pimg">${powArtC(g.hero[s])}</span><span class="pc">${P.cost}</span>${state?`<span class="ps">${state}</span>`:''}`;
 }
 function renderDuel(){
   if(!duel) return;
@@ -62,7 +62,7 @@ function renderDuel(){
   const H = g.side.p.hand;
   $('#dhand').style.setProperty('--n', Math.max(2,H.length));
   $('#dhand').innerHTML = H.length ? H.map((id,i)=>{ const c = CARD(id), okc = my && SNAP.canPlay(g,'p',i); return `<div class="hcw${okc?' ok':' no'}${sel===i?' sel':''}" data-hand="${i}" role="button" tabindex="0" aria-label="${esc(c.name)}, coût ${c.cost}, ${c.atk} dégâts, ${c.hp} vie" >${cardHTML(c)}</div>`; }).join('') : '<p class="hint">Votre main est vide.</p>';
-  $('#denergy').textContent = g.side.p.energy;
+  $('#denergy').innerHTML = `<b>${g.side.p.energy}</b><small>énergie</small>`;
   $('#dturn').textContent = `${g.turn}/${SNAP.TURNS}`;
   $('#dend').disabled = !my;
   $('#dret').disabled = !my;
@@ -155,7 +155,8 @@ window.addEventListener('pointermove', e=>{
     if(drag.kind==='hp' && (!SNAP.canPower(duel.g,'p') || !SNAP.heroPw(duel.g,'p').target)){ drag = null; return; }
     drag.moved = true;
     const r = drag.src.getBoundingClientRect(), gh = drag.src.cloneNode(true);
-    gh.classList.add('ghost-drag'); gh.style.width = r.width+'px'; gh.style.height = r.height+'px'; gh.removeAttribute('id');
+    gh.classList.add('ghost-drag'); gh.classList.remove('sel'); gh.style.transition = 'none'; gh.style.margin = '0'; gh.style.width = r.width+'px'; gh.style.height = r.height+'px'; gh.removeAttribute('id');
+    gh.style.transform = `translate(${e.clientX - r.width/2}px, ${e.clientY - r.height*.6}px) rotate(-4deg) scale(1.06)`;
     document.body.appendChild(gh); drag.ghost = gh; drag.w = r.width; drag.h = r.height;
     if(drag.kind==='hand') duel.sel = drag.i;
     else if(drag.kind==='hp') duel.sel = 'hp';
@@ -203,11 +204,32 @@ $('#dgame').addEventListener('click', e=>{
   if(lt){ showTip(lt, {k:'loc', l:+lt.dataset.lt}); return; }
   if(duel.sel!=null){ duel.sel = null; renderDuel(); }
 });
+/* ---- minuteur : 30 secondes par tour ---- */
+const TURN_MS = 30000;
+let turnT = 0, turnEnd = 0, lastBeep = 0;
+function startTimer(){ stopTimer(); turnEnd = Date.now() + TURN_MS; lastBeep = 0; turnT = setInterval(tickTimer, 200); tickTimer(); }
+function stopTimer(){ clearInterval(turnT); turnT = 0; const b = $('#dend'); if(b){ b.classList.remove('hurry'); b.style.setProperty('--t', 1); } }
+function tickTimer(){
+  if(!duel || duel.over || duel.busy || current!=='duel'){ stopTimer(); return; }
+  const left = Math.max(0, turnEnd - Date.now()), s = Math.ceil(left/1000), b = $('#dend');
+  b.style.setProperty('--t', (left/TURN_MS).toFixed(3));
+  b.classList.toggle('hurry', left <= 10000);
+  $('#dturn').textContent = `${duel.g.turn}/${SNAP.TURNS}` + (left <= 10000 ? ` · ${s} s` : '');
+  if(left <= 5000 && s!==lastBeep){ lastBeep = s; SND.play('click'); }
+  if(left > 0) return;
+  stopTimer();
+  if(drag){ if(drag.ghost) drag.ghost.remove(); document.body.classList.remove('dragging'); drag = null; }
+  if($('#confirm').open) $('#ccancel').click();
+  toast('Temps écoulé : fin du tour.');
+  $('#dend').click();
+}
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && turnT) tickTimer(); });
+
 const wait = ms => new Promise(r=>setTimeout(r, reduceM ? Math.min(ms,120) : ms));
 $('#dend').onclick = async ()=>{
   if(!duel || duel.busy || duel.g.over) return;
   const D = duel, g = D.g;
-  D.sel = null; D.busy = true; hideTip();
+  D.sel = null; D.busy = true; hideTip(); stopTimer();
   SNAP.aiTurn(g,'e',D.level);
   if(g.over){ renderDuel(); playEvents(); return finishDuel(); }
   SNAP.endTurn(g); renderDuel(); playEvents(); SND.play('turn');
@@ -223,6 +245,7 @@ $('#dend').onclick = async ()=>{
   if(duel!==D) return;
   SNAP.afterCombat(g); D.busy = false; renderDuel(); playEvents();
   if(g.over) return setTimeout(finishDuel, 600);
+  startTimer();
   banner(g.turn===SNAP.TURNS ? 'Dernier tour' : `Tour ${g.turn}`);
 };
 $('#dret').onclick = async ()=>{
@@ -231,6 +254,7 @@ $('#dret').onclick = async ()=>{
   if(await ask('Battre en retraite ?', `Vous perdez ${st} point${st>1?'s':''} de rang, sans crédits.`, 'Retraite')){ SNAP.retreat(duel.g,'p'); finishDuel(); }
 };
 function finishDuel(){
+  stopTimer();
   if(!duel || duel.over) return; duel.over = true; duel.busy = true;
   const g = duel.g, L = LEVELS[duel.level], st = g.stake, won = g.winner==='p', draw = !g.winner;
   bump('play', g.played.p); bump('duels',1);
@@ -252,7 +276,7 @@ function finishDuel(){
   $('#dovt').textContent = title; $('#dovx').textContent = text;
   setTimeout(()=>{ if(!$('#dover').open) $('#dover').showModal(); }, 400);
 }
-function leaveDuel(){ hideTip(); $('#dover').close(); const d = duel; duel = null; go('home'); return d; }
+function leaveDuel(){ hideTip(); stopTimer(); $('#dover').close(); const d = duel; duel = null; go('home'); return d; }
 $('#dovback').onclick = ()=>{ leaveDuel(); };
 $('#dovagain').onclick = ()=>{ const d = leaveDuel(); if(d) startDuel(d.loan ? SNAP.loanDeck() : d.ids.slice(), d.hero, d.loan); };
 $('#dover').addEventListener('cancel', e=>{ e.preventDefault(); $('#dovback').click(); });

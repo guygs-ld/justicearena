@@ -49,7 +49,7 @@ let heroOpen = null;
 function openHero(k){
   heroOpen = k; const H = HEROES[k];
   $('#hport').innerHTML = heroArtC(k); $('#hname').textContent = H.n; $('#htitle').textContent = H.t || '';
-  $('#hpow').innerHTML = `<span class="pc">${H.pw.cost}</span><div><b>${esc(H.pw.n)}</b><p>${esc(H.pw.txt)}</p><small class="hint" style="margin:0;text-align:left;display:block">Une fois par tour en duel, coûte ${H.pw.cost} énergie.</small></div>`;
+  $('#hpow').innerHTML = `<span class="pimg big">${powArtC(k)}<span class="pc">${H.pw.cost}</span></span><div><b>${esc(H.pw.n)}</b><p>${esc(H.pw.txt)}</p><small class="hint" style="margin:0;text-align:left;display:block">Une fois par tour en duel, coûte ${H.pw.cost} énergie.</small></div>`;
   const ds = save.decks.map((d,i)=>({d,i})).filter(x=>x.d.h===k);
   $('#hdecks').innerHTML = ds.map(x=>`<button class="mdeck" data-hedit="${x.i}"><span class="ma">${heroArtC(k)}</span><span><b>${esc(x.d.n)}</b><small>${x.d.ids.length}/${DECK_MAX}</small></span><span class="chev">›</span></button>`).join('');
   $('#hcreate').disabled = save.decks.length>=MAXDECKS;

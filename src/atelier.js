@@ -17,6 +17,7 @@ function cleanCfg(x){
       const pc = num(e.pc,0,6); if(pc!=null) r.pc = pc;
       if(typeof e.pfx==='string'){ const m = hpMatch(e.pfx); if(m && (m.n==null || (m.n>=1 && m.n<=9))) r.pfx = e.pfx; }
       if(safeImg(e.img)) r.img = e.img;
+      if(safeImg(e.pimg)) r.pimg = e.pimg;
       if(Object.keys(r).length) o.heroes[k] = r; }
   }
   if(x && x.cards && typeof x.cards==='object'){
@@ -38,7 +39,7 @@ function applyCfg(){
     c.name = e.n || b.n; c.cost = e.c!=null ? e.c : b.c; c.atk = e.a!=null ? e.a : b.a; c.hp = e.h!=null ? e.h : b.h; c.flav = e.f!=null ? e.f : b.f; c.img = e.img || ''; });
   HERO_KEYS.forEach(k=>{ const H = HEROES[k], b = BASEH[k], e = (cfg.heroes||{})[k] || {};
     H.n = e.n || b.n; H.t = e.t!=null ? e.t : b.t; H.img = e.img || '';
-    H.pw.n = e.pn || b.pn; H.pw.cost = e.pc!=null ? e.pc : b.pc; H.pw.fx = e.pfx || b.pfx;
+    H.pw.n = e.pn || b.pn; H.pw.img = e.pimg || ''; H.pw.cost = e.pc!=null ? e.pc : b.pc; H.pw.fx = e.pfx || b.pfx;
     const m = hpMatch(H.pw.fx); if(m){ H.pw.txt = m.txt; H.pw.target = m.target; } });
 }
 function refreshViews(){ if(current!=='atelier' && RENDER[current]) RENDER[current](); }
@@ -108,6 +109,7 @@ function heroRowHTML(k){
       </div>
       <label>Effet<select data-k="pfx"${dis}>${opts}</select></label>
       <p class="prev">${esc(H.pw.txt)}</p>
+      <div class="pimgrow"><label class="aimg pw" data-pimg="${k}" role="button" tabindex="0" aria-label="Image de la compétence ${esc(H.pw.n)}">${powArtC(k)}</label><span>${H.pw.img ? 'Touchez pour changer l\'image de la compétence' : 'Touchez pour importer une image de compétence'}</span>${cfgCanEdit && H.pw.img ? `<button class="btn ghost sm" data-rmpimg="${k}">Retirer</button>` : ''}</div>
     </div>
     <div class="aact">${cfgCanEdit && Object.keys(e).length ? `<button class="btn ghost sm" data-hrst="${k}">Rétablir</button>` : ''}</div>
   </div>`;
@@ -146,9 +148,10 @@ $('#atable').addEventListener('input', e=>{ if(!cfgCanEdit) return; const h = e.
 $('#atable').addEventListener('change', e=>{ if(!cfgCanEdit) return; const h = e.target.closest('.herorow'); if(h) commitHero(h); });
 $('#atable').addEventListener('click', e=>{
   if(!cfgCanEdit) return;
-  const z = e.target.closest('.aimg'); if(z){ e.preventDefault(); pickFor = z.dataset.himg ? 'h:'+z.dataset.himg : +z.dataset.img; $('#afile').value = ''; $('#afile').click(); return; }
+  const z = e.target.closest('.aimg'); if(z){ e.preventDefault(); pickFor = z.dataset.pimg ? 'p:'+z.dataset.pimg : z.dataset.himg ? 'h:'+z.dataset.himg : +z.dataset.img; $('#afile').value = ''; $('#afile').click(); return; }
   const r = e.target.closest('[data-rst]'); if(r){ delete cfg.cards[+r.dataset.rst]; applyCfg(); queueCfgSave(); renderAtelier(); return; }
   const hr = e.target.closest('[data-hrst]'); if(hr){ delete cfg.heroes[hr.dataset.hrst]; applyCfg(); queueCfgSave(); renderAtelier(); return; }
+  const rp = e.target.closest('[data-rmpimg]'); if(rp){ const k = rp.dataset.rmpimg; if(cfg.heroes[k]) delete cfg.heroes[k].pimg; cfg = cleanCfg(cfg); applyCfg(); queueCfgSave(); renderAtelier(); return; }
   const ri = e.target.closest('[data-rmimg]'); if(ri){ const id = +ri.dataset.rmimg; if(cfg.cards[id]){ delete cfg.cards[id].img; cfg = cleanCfg(cfg); } applyCfg(); queueCfgSave(); renderAtelier(); }
 });
 $('#atable').addEventListener('keydown', e=>{ const z = e.target.closest('.aimg'); if(z && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); z.click(); } });
@@ -156,7 +159,7 @@ let pickFor = null;
 $('#afile').addEventListener('change', e=>{ const f = e.target.files && e.target.files[0]; if(f && pickFor!=null) importImage(pickFor, f); });
 $('#atable').addEventListener('dragover', e=>{ const z = e.target.closest('.aimg'); if(z && cfgCanEdit){ e.preventDefault(); z.classList.add('drag'); } });
 $('#atable').addEventListener('dragleave', e=>{ const z = e.target.closest('.aimg'); if(z) z.classList.remove('drag'); });
-$('#atable').addEventListener('drop', e=>{ const z = e.target.closest('.aimg'); if(!z || !cfgCanEdit) return; e.preventDefault(); z.classList.remove('drag'); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if(f) importImage(z.dataset.himg ? 'h:'+z.dataset.himg : +z.dataset.img, f); });
+$('#atable').addEventListener('drop', e=>{ const z = e.target.closest('.aimg'); if(!z || !cfgCanEdit) return; e.preventDefault(); z.classList.remove('drag'); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if(f) importImage(z.dataset.pimg ? 'p:'+z.dataset.pimg : z.dataset.himg ? 'h:'+z.dataset.himg : +z.dataset.img, f); });
 
 function shrink(src, max, q){
   return new Promise((res, rej)=>{
@@ -174,13 +177,14 @@ async function storeImage(src){
 }
 async function importImage(id, file){
   if(!/^image\//.test(file.type)){ toast('Choisissez un fichier image (JPEG, PNG, WebP).'); return; }
-  const isH = typeof id==='string' && id.startsWith('h:'), hk = isH ? id.slice(2) : null;
-  const z = document.querySelector(isH ? `.aimg[data-himg="${hk}"]` : `.aimg[data-img="${id}"]`); if(z) z.classList.add('busy');
+  const isH = typeof id==='string' && /^[hp]:/.test(id), isP = isH && id[0]==='p', hk = isH ? id.slice(2) : null;
+  const z = document.querySelector(isP ? `.aimg[data-pimg="${hk}"]` : isH ? `.aimg[data-himg="${hk}"]` : `.aimg[data-img="${id}"]`); if(z) z.classList.add('busy');
   try{
     const src = await storeImage(file);
-    if(isH) cfg.heroes[hk] = Object.assign(cfg.heroes[hk] || {}, {img: src}); else cfg.cards[id] = Object.assign(cfg.cards[id] || {}, {img: src});
+    if(isP) cfg.heroes[hk] = Object.assign(cfg.heroes[hk] || {}, {pimg: src});
+    else if(isH) cfg.heroes[hk] = Object.assign(cfg.heroes[hk] || {}, {img: src}); else cfg.cards[id] = Object.assign(cfg.cards[id] || {}, {img: src});
     cfg = cleanCfg(cfg); applyCfg(); queueCfgSave(); SND.play('rare'); renderAtelier();
-    toast(`Photo ajoutée à ${isH ? HEROES[hk].n : CARD(id).name}.`);
+    toast(isP ? `Image ajoutée à ${HEROES[hk].pw.n}.` : `Photo ajoutée à ${isH ? HEROES[hk].n : CARD(id).name}.`);
   }catch(err){ if(z) z.classList.remove('busy'); toast(err && err.code && err.message ? err.message : "Impossible d'importer cette image."); }
 }
 $('#areset').onclick = async ()=>{
@@ -199,8 +203,8 @@ $('#aexport').onclick = async ()=>{
   const b = $('#aexport'); b.disabled = true; b.textContent = 'Préparation…';
   try{
     const out = JSON.parse(JSON.stringify(cfg)); let miss = 0;
-    const all = [].concat(Object.values(out.cards), Object.values(out.heroes)).filter(e=>e.img);
-    for(const e of all){ try{ e.img = await toDataUrl(e.img); }catch(err){ delete e.img; miss++; } }
+    const all = [].concat(Object.values(out.cards), Object.values(out.heroes));
+    for(const e of all) for(const f of ['img','pimg']) if(e[f]){ try{ e[f] = await toDataUrl(e[f]); }catch(err){ delete e[f]; miss++; } }
     const json = JSON.stringify({app:'justice-arena', v:2, cfg:out}), name = 'justice-arena-atelier.json';
     const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
     if(dl){ await dl.save({filename:name, data:json}); }
@@ -218,8 +222,8 @@ $('#ajson').addEventListener('change', async e=>{
   if(!(await ask("Importer l'Atelier ?", `Les cartes et héros du fichier remplacent les modifications actuelles${cfgShared?', pour tous les joueurs de cette page':''}.`, 'Importer'))) return;
   toast('Import en cours…');
   const src = data.cfg, imgs = [];
-  [['cards',src.cards],['heroes',src.heroes]].forEach(([t,o])=>{ if(o && typeof o==='object') for(const k in o){ const x = o[k]; if(x && typeof x.img==='string' && /^data:image\//.test(x.img)) imgs.push([t,k,x.img]); if(x) delete x.img; } });
+  [['cards',src.cards],['heroes',src.heroes]].forEach(([t,o])=>{ if(o && typeof o==='object') for(const k in o){ const x = o[k]; if(!x) continue; for(const f of ['img','pimg']){ if(typeof x[f]==='string' && /^data:image\//.test(x[f])) imgs.push([t,k,x[f],f]); delete x[f]; } } });
   const next = cleanCfg(src);
-  for(const [t,k,u] of imgs){ try{ const s = await storeImage(u); const key = t==='cards' ? +k : k; if(next[t][key] || (t==='cards' ? key>=1 && key<=NCARDS : HEROES[key])) next[t][key] = Object.assign(next[t][key] || {}, {img:s}); }catch(err){} }
+  for(const [t,k,u,f] of imgs){ try{ const s = await storeImage(u); const key = t==='cards' ? +k : k; if(next[t][key] || (t==='cards' ? key>=1 && key<=NCARDS : HEROES[key])) next[t][key] = Object.assign(next[t][key] || {}, {[f]:s}); }catch(err){} }
   cfg = cleanCfg(next); applyCfg(); queueCfgSave(); renderAtelier(); SND.play('legend'); toast('Atelier importé.');
 });

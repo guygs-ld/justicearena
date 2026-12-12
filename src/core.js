@@ -28,6 +28,7 @@ const imgTag = src => `<img class="artimg" src="${esc(src)}" alt="" decoding="as
 const artC = c => imgTag((c.img && safeImg(c.img)) ? c.img : svgUrl('c'+c.id, ()=>art(c)));
 const heroArtC = k => imgTag((HEROES[k].img && safeImg(HEROES[k].img)) ? HEROES[k].img : svgUrl('h'+k, ()=>heroArt(k)));
 const locArtC = i => imgTag(svgUrl('l'+i, ()=>locArt(i)));
+const powArtC = k => { const P = HEROES[k].pw; return imgTag((P.img && safeImg(P.img)) ? P.img : svgUrl('p:'+P.fx, ()=>powerArt(P.fx))); };
 
 /* ---------- sauvegarde ---------- */
 function sanitizeCounts(c){

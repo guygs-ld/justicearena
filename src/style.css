@@ -520,3 +520,38 @@ body.dragging .hcw.sel{opacity:.25}
 .hcw{--hw:min(42cqw,calc(100cqh*5/7),150px);width:var(--hw);margin-left:min(4px,calc((100cqw - var(--n)*var(--hw))/(var(--n) - 1)))}
 .hcw:first-child{margin-left:0}
 .sghand{justify-content:center}
+
+/* ---- compétence illustrée ---- */
+.hpc{overflow:visible}
+.hpc .pimg{position:absolute;inset:0;border-radius:50%;overflow:hidden}
+.hpc .pimg img{width:100%;height:100%;object-fit:cover;display:block}
+.hpc .pn{display:none}
+.hpc .pc{z-index:2}
+.hpc .ps{z-index:2}
+.pimg.big{position:relative;width:64px;height:64px;border-radius:50%;box-shadow:0 0 0 3px #e6c35c,0 0 0 5px #0b0e17}
+.pimg.big img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.pimg.big .pc{position:absolute;top:-8px;left:-8px;width:28px;height:28px;font-size:1.1rem}
+.hpow{grid-template-columns:64px 1fr}
+.pimgrow{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:.85rem}
+.aimg.pw{width:56px;height:56px;aspect-ratio:1;border-radius:50%;flex:none}
+/* ---- commandes : énergie au centre, fin du tour à droite, retraite en haut ---- */
+.acts{display:none}
+.ctl{position:absolute;left:0;right:8px;bottom:-24px;z-index:5;display:flex;align-items:center;justify-content:flex-end;gap:10px;pointer-events:none}
+.ctl>*{pointer-events:auto}
+.ctl .energy{position:absolute;left:50%;transform:translateX(-50%);width:62px;height:62px;display:grid;place-content:center;justify-items:center;line-height:1}
+.ctl .energy b{font:400 1.9rem/1 var(--comic)}
+.ctl .energy small{font:800 .5rem/1 var(--sans);text-transform:uppercase;letter-spacing:.06em;opacity:.9;margin-top:1px}
+.pme .energy{display:none}
+.endt{position:relative;overflow:hidden;clip-path:none!important;border-radius:14px!important;min-height:50px;min-width:118px;padding:0 14px 6px!important;display:grid;justify-items:center;align-content:center;gap:1px;box-shadow:0 0 0 2px #0b0e17,0 6px 16px rgba(0,0,0,.5)}
+.endt span{font:400 1.1rem/1 var(--comic);letter-spacing:.05em}
+.endt small{font:700 .75rem/1 var(--sans)}
+.endt .tbar{position:absolute;left:8px;right:8px;bottom:5px;height:4px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}
+.endt .tbar i{display:block;height:100%;width:calc(var(--t,1)*100%);background:#9dffb0;transition:width .2s linear}
+.endt.hurry .tbar i{background:#ff6b5a}
+.endt.hurry{animation:hurry .8s ease-in-out infinite}
+@keyframes hurry{50%{box-shadow:0 0 0 2px #0b0e17,0 0 18px rgba(255,90,70,.85)}}
+.etop .retreat{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;clip-path:none;font:400 1.15rem/1 var(--sans);background:rgba(216,68,58,.85);box-shadow:0 0 0 2px #0b0e17}
+.sghand{padding-top:34px}
+@media (min-width:640px){.ctl .energy{width:74px;height:74px}.ctl .energy b{font-size:2.3rem}.endt{min-width:160px}.endt span{font-size:1.35rem}}
+/* copie glissée : jamais d'animation de position */
+.ghost-drag{transition:none!important;animation:none!important}
