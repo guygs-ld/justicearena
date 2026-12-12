@@ -16,12 +16,10 @@ RENDER.home = function(){
   $('#giftbar').hidden = !due; if(due) $('#gifttxt').textContent = `Cadeau du jour : ${fmt(dailyAmount())} crédits`;
   $('#h-stage').innerHTML = `<span class="hs-art">${heroArtC(sel.hero)}</span><span class="hs-swap" aria-hidden="true">⇄</span><span class="hs-cap"><b>${esc(H.n)}</b><small>${esc(sel.name)}${sel.kind==='deck' && !sel.ready ? ' · incomplet' : ''}</small></span>`;
   $('#h-deckn').textContent = `${H.n} · ${sel.name}`;
-  $('#h-lvli').textContent = save.lvl+1; $('#h-lvl').textContent = LEVELS[save.lvl].n;
   updateWallet(); updateBadge();
 };
 $('#giftbtn').onclick = claimDaily;
 $('#h-coll').onclick = ()=>{ SND.play('click'); viewing = null; go('collection'); };
-$('#h-level').onclick = ()=>{ save.lvl = (save.lvl+1)%3; persist(); SND.play('click'); RENDER.home(); toast(`Difficulté : ${LEVELS[save.lvl].n}`); };
 $('#h-stage').onclick = openPicker;
 $('#h-play').onclick = ()=>{
   const sel = resolveSel();

@@ -24,14 +24,21 @@ $('#vback').onclick = ()=>{ viewing = null; RENDER.collection(); };
 function renderHeroes(){
   $('#hgrid').innerHTML = HERO_KEYS.map(k=>{ const H = HEROES[k], n = save.decks.filter(d=>d.h===k).length;
     return `<button class="harch" data-hero="${k}" aria-label="${esc(H.n)} : voir le pouvoir"><span class="af">${heroArtC(k)}</span>${n?`<span class="hd">${n} deck${n>1?'s':''}</span>`:''}<span class="hn"><i title="Coût de la compétence">${H.pw.cost}</i><b>${esc(H.n)}</b></span></button>`; }).join('');
-  $('#mdlist').innerHTML = save.decks.length ? save.decks.map((d,i)=>`<button class="mdeck" data-edit="${i}"><span class="ma">${heroArtC(d.h)}</span><span><b>${esc(d.n)}</b><small class="${deckReady(d)?'ok':''}">${HEROES[d.h].n} · ${d.ids.length}/${DECK_MAX}${deckReady(d)?' · prêt':''}</small></span><span class="chev">›</span></button>`).join('') : '<p class="hint">Aucun deck pour le moment.</p>';
-  $('#mdcount').textContent = `${save.decks.length}/${MAXDECKS}`;
 }
 $('#hgrid').addEventListener('click', e=>{ const b = e.target.closest('[data-hero]'); if(b) openHero(b.dataset.hero); });
-$('#mdlist').addEventListener('click', e=>{ const b = e.target.closest('[data-edit]'); if(b) openDeck(+b.dataset.edit); });
+$('#mdlist').addEventListener('click', e=>{ if(e.target.closest('[data-newdeck]')){ colSub = 'heroes'; RENDER.collection(); toast('Choisissez un héros pour créer un deck.'); return; } const b = e.target.closest('[data-edit]'); if(b) openDeck(+b.dataset.edit); });
 
+function renderDeckStrip(){
+  const own = !viewing;
+  $('#mdlist').hidden = $('#mdcount').parentNode.hidden = !own;
+  if(!own) return;
+  $('#mdlist').innerHTML = save.decks.map((d,i)=>`<button class="dchip" data-edit="${i}"><span class="ma">${heroArtC(d.h)}</span><b>${esc(d.n)}</b><small class="${deckReady(d)?'ok':''}">${d.ids.length}/${DECK_MAX}${deckReady(d)?' ✓':''}</small></button>`).join('')
+    + (save.decks.length<MAXDECKS ? `<button class="dchip add" data-newdeck="1"><span class="ma">+</span><b>Nouveau</b><small>Choisir un héros</small></button>` : '');
+  $('#mdcount').textContent = `${save.decks.length}/${MAXDECKS}`;
+}
 function renderCards(){
   const cc = viewing ? viewing.counts : save.counts;
+  renderDeckStrip();
   $('#grid').innerHTML = CARDS.slice().sort((a,b)=>a.cost-b.cost||a.id-b.id).map(c=>{ const n = cc[c.id]||0;
     return `<button class="item${n?'':' miss'}" data-id="${c.id}" aria-label="${esc(c.name)}, ${c.cost} énergie, ${c.atk} dégâts, ${c.hp} vie${n?`, ${n} exemplaire${n>1?'s':''}`:', manquante'}">${cardHTML(c,{count:n})}</button>`; }).join('');
 }
@@ -89,7 +96,7 @@ $('#dkmenu').onclick = ()=>{ $('#demenu').hidden = !$('#demenu').hidden; };
 document.addEventListener('click', e=>{ if(!e.target.closest('#dkmenu, #demenu')) $('#demenu').hidden = true; });
 $('#dkauto').onclick = ()=>{ const d = save.decks[editDeck]; if(!d) return; d.ids = SNAP.autoDeck(save.counts); SND.play('rare'); deckChanged(); if(d.ids.length<DECK_MAX) toast('Pas assez d\'exemplaires pour 12 cartes : ouvrez des boosters.'); };
 $('#dkclear').onclick = ()=>{ const d = save.decks[editDeck]; if(d){ d.ids = []; deckChanged(); } };
-$('#dkdone').onclick = ()=>{ const d = save.decks[editDeck]; editDeck = null; if(d && deckReady(d)){ save.sel = 'd:'+save.decks.indexOf(d); persist(); } SND.play('click'); RENDER.collection(); };
+$('#dkdone').onclick = ()=>{ const d = save.decks[editDeck]; editDeck = null; colSub = 'cards'; if(d && deckReady(d)){ save.sel = 'd:'+save.decks.indexOf(d); persist(); } SND.play('click'); RENDER.collection(); };
 $('#dkdel').onclick = async ()=>{
   const d = save.decks[editDeck]; if(!d) return;
   if(!(await ask('Supprimer ce deck ?', `« ${d.n} » sera supprimé. Vos cartes restent dans votre collection.`, 'Supprimer'))) return;

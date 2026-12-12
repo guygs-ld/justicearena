@@ -9,29 +9,25 @@
   <div class="hmain">
     <h1 class="logo">Justice Arena</h1>
     <div class="giftbar" id="giftbar" hidden><span id="gifttxt"></span><button class="btn sm" id="giftbtn">Récupérer</button></div>
-    <button class="hstage" id="h-stage" aria-label="Changer de deck"></button>
+    <div class="hsw"><button class="hstage" id="h-stage" aria-label="Changer de deck"></button></div>
   </div>
   <div class="hplay">
     <button class="sideb" id="h-coll" aria-label="Collection et decks"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 6.5 13.5 4l3 11-9.5 2.5zM15 3.6l5 1.5-2.8 10.4-1.4-5z" opacity=".95"/></svg><small>Collection</small></button>
     <button class="playbtn" id="h-play"><span>Jouer</span><small id="h-deckn"></small></button>
-    <button class="sideb" id="h-level" aria-label="Difficulté"><span class="lvl-i" id="h-lvli">2</span><small id="h-lvl">Normal</small></button>
+    <span aria-hidden="true"></span>
   </div>
 </section>
 
 <!-- ===== COLLECTION ===== -->
 <section class="scr" id="s-collection" hidden aria-label="Collection">
   <header class="shead"><h2>Collection</h2><span class="shead-r" id="c-count"></span></header>
-  <div class="seg" id="c-seg" role="tablist"><button role="tab" data-sub="heroes" aria-selected="true">Héros &amp; decks</button><button role="tab" data-sub="cards" aria-selected="false">Cartes</button></div>
+  <div class="seg" id="c-seg" role="tablist"><button role="tab" data-sub="heroes" aria-selected="true">Héros</button><button role="tab" data-sub="cards" aria-selected="false">Cartes</button></div>
   <div class="vbanner" id="vbanner" hidden><span id="vname"></span><button class="btn ghost sm" id="vback">Ma collection</button></div>
   <div id="c-heroes" class="c-heroes">
     <div class="hgrid" id="hgrid"></div>
-    <div class="decks">
-      <div class="decks-h"><h3>Mes decks</h3><span id="mdcount"></span></div>
-      <div class="mdlist" id="mdlist"></div>
-      <p class="hint">Touchez un héros pour voir son pouvoir et créer un deck.</p>
-    </div>
+    <p class="hint">Touchez un héros pour voir son pouvoir et créer un deck.</p>
   </div>
-  <div id="c-cards" hidden><div class="grid" id="grid"></div></div>
+  <div id="c-cards" hidden><div class="decks-h"><h3>Mes decks</h3><span id="mdcount"></span></div><div class="dstrip" id="mdlist"></div><div class="grid" id="grid"></div></div>
   <div id="c-edit" class="c-edit" hidden>
     <div class="ehead">
       <button class="iconb" id="dkdone" aria-label="Terminer">‹</button>
@@ -113,13 +109,12 @@
 <!-- ===== DUEL ===== -->
 <section class="scr" id="s-duel" hidden aria-label="Duel">
   <div class="sg" id="dgame">
-    <div class="sgtop"><span class="stake" id="dstake"></span><button class="btn sm" id="dsnap">Doubler</button></div>
-    <div class="hrow e"><button class="hero e" id="heroE" aria-label="Héros adverse"></button><button class="hpc e" id="hpE" aria-label="Compétence adverse"></button></div>
+    <div class="hrow e"><div class="ehand" id="ehand" aria-label="Main adverse"></div><button class="hero e" id="heroE" aria-label="Héros adverse"></button><button class="hpc e" id="hpE" aria-label="Compétence adverse"></button></div>
     <div class="arena" id="sgboard"></div>
     <div class="hrow p"><button class="hero p" id="heroP" aria-label="Votre héros"></button><button class="hpc p" id="dhp"></button></div>
-    <div class="sginfo" id="dinfo"></div>
     <div class="sghand" id="dhand"></div>
     <div class="sgctl"><button class="retreat" id="dret">Retraite</button><div class="energy" id="denergy" aria-label="Énergie"></div><button class="endt" id="dend">Fin du tour<small id="dturn"></small></button></div>
+    <div class="tip" id="dinfo" role="status" hidden></div>
   </div>
 </section>
 

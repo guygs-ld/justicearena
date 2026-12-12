@@ -179,7 +179,6 @@ const SNAP = (function(){
     }
     for(let l=0;l<NLOC;l++) if(locK(g,l)==='market'){ const p = locHp(g,'p',l), e = locHp(g,'e',l); if(p!==e) g.side[p>e?'p':'e'].bonus++; }
     while(g.pend>0){ g.stake *= 2; g.pend--; }
-    if(g.turn===TURNS) g.stake *= 2;
     for(const s of ['p','e']){ const S = g.side[s]; S.energy = g.turn + S.bonus; S.bonus = 0; S.hpUsed = false; S.hp = null; draw(g,s); }
     ev(g,'turn',{t:g.turn});
   }
