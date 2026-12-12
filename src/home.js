@@ -12,7 +12,7 @@ function resolveSel(){
 RENDER.home = function(){
   const R = rankInfo(save.rank), sel = resolveSel(), H = HEROES[sel.hero];
   $('#h-rank').innerHTML = `<b>${R.name}</b><small>${save.rank} pt${save.rank>1?'s':''}${R.next?` / ${R.next}`:''}</small>`;
-  const due = save.daily.last!==dayKey();
+  const due = !FOCUS_COMBAT && save.daily.last!==dayKey();
   $('#giftbar').hidden = !due; if(due) $('#gifttxt').textContent = `Cadeau du jour : ${fmt(dailyAmount())} crédits`;
   $('#h-stage').innerHTML = `<span class="hs-art">${heroArtC(sel.hero)}</span><span class="hs-swap" aria-hidden="true">⇄</span><span class="hs-cap"><b>${esc(H.n)}</b><small>${esc(sel.name)}${sel.kind==='deck' && !sel.ready ? ' · incomplet' : ''}</small></span>`;
   $('#h-deckn').textContent = `${H.n} · ${sel.name}`;
@@ -48,6 +48,7 @@ function renderSettings(){
   $('#st-unlocks').textContent = save.backup ? 'Mode test actif' : 'Mode test (2 exemplaires de chaque)';
 }
 $('#h-settings').onclick = ()=>{ renderSettings(); $('#settings').showModal(); };
+if(FOCUS_COMBAT) ['#st-unlock','#st-bulk'].forEach(s=>{ const el = $(s); if(el) el.hidden = true; });
 $('#st-close').onclick = ()=>$('#settings').close();
 $('#st-sound').onclick = ()=>{ SND.toggle(); renderSettings(); };
 $('#st-name').addEventListener('change', e=>{ const v = e.target.value.trim().slice(0,20); if(v){ save.name = v; persist(); toast('Nom enregistré.'); } else e.target.value = save.name; });

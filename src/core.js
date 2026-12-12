@@ -4,6 +4,8 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const KEY = 'justice-arena-v2';
+/* Phase « combat » : boosters et missions désactivés, toutes les cartes en 2 exemplaires */
+const FOCUS_COMBAT = true;
 const STAR = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 L61 37 L96 37 L68 58 L78 92 L50 72 L22 92 L32 58 L4 37 L39 37Z" fill="currentColor"/></svg>`;
 const fmt = n => Number(n).toLocaleString('fr-FR');
 const pad2 = n => String(n).padStart(2,'0');
@@ -45,7 +47,7 @@ function sanitizeDecks(d){
   });
 }
 function sanitizeMap(o, max){ const r = {}; if(o && typeof o==='object'){ let n = 0; for(const k in o){ if(n++>200) break; const v = Math.floor(+o[k]); if(isFinite(v) && v>0) r[String(k).slice(0,20)] = Math.min(v,max||999999); } } return r; }
-function starterCounts(){ const c = {}; CARDS.forEach(x=>{ c[x.id] = 1; }); return c; }
+function starterCounts(){ const c = {}; CARDS.forEach(x=>{ c[x.id] = FOCUS_COMBAT ? COPY_MAX : 1; }); return c; }
 function normalize(p){
   const fresh = !p; p = p||{};
   const counts = fresh ? starterCounts() : sanitizeCounts(p.counts);
@@ -63,6 +65,7 @@ function normalize(p){
 }
 let save = normalize(null);
 try{ const s = localStorage.getItem(KEY); if(s) save = normalize(JSON.parse(s)); }catch(e){}
+if(FOCUS_COMBAT) CARDS.forEach(x=>{ save.counts[x.id] = Math.max(COPY_MAX, save.counts[x.id]||0); });
 const persistLocal = () => { try{ localStorage.setItem(KEY, JSON.stringify(save)); }catch(e){} };
 const persist = () => { save.updatedAt = Date.now(); persistLocal(); if(typeof queueSync==='function') queueSync(); updateWallet(); updateBadge(); };
 const ownedCount = () => CARDS.filter(c=>save.counts[c.id]>0).length;
@@ -173,6 +176,7 @@ function go(name, opts){
   if(RENDER[name]) RENDER[name](opts);
   window.scrollTo(0,0);
 }
+if(FOCUS_COMBAT) $$('#bnav [data-go=shop], #bnav [data-go=missions]').forEach(b=>b.hidden = true);
 $('#bnav').addEventListener('click', e=>{ const b = e.target.closest('[data-go]'); if(!b) return; if(b.dataset.go==='collection') viewing = null; SND.play('click'); go(b.dataset.go); });
 
 /* ---------- missions et succès ---------- */
@@ -211,7 +215,7 @@ function claimable(){
   if(save.daily.last!==dayKey()) n++;
   return n;
 }
-function updateBadge(){ const b = $('#mbadge'); if(b) b.hidden = !claimable(); }
+function updateBadge(){ const b = $('#mbadge'); if(b) b.hidden = FOCUS_COMBAT || !claimable(); }
 function dailyAmount(){ const st = save.daily.last===yesterdayKey() ? save.daily.streak+1 : 1; return 100 + 25*Math.min(st-1,6); }
 function claimDaily(){
   if(save.daily.last===dayKey()) return;

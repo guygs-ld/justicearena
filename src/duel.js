@@ -17,9 +17,8 @@ function sideGrid(g, s, l){
   const cap = SNAP.capOf(g,l), cards = {};
   g.board[s][l].forEach(c=>{ cards[c.slot] = boardCard(c); });
   if(s==='p') g.side.p.staged.filter(q=>q.loc===l).forEach(q=>{ cards[q.slot] = stagedCard(q); });
-  if(WIDE.matches) return [0,1,2,3].map(i=>cards[i] || (i<cap ? '<span class="slotc"></span>' : '<span></span>')).join('');
-  const order = s==='e' ? [2,3,0,1] : [0,1,2,3];
-  return order.map(i=>cards[i] || (i<cap ? '<span class="slotc"></span>' : '<span></span>')).join('');
+  const order = WIDE.matches ? [0,1,2,3] : s==='e' ? [2,3,0,1] : [0,1,2,3];
+  return order.map(i=>cards[i] || (i<cap ? `<span class="slotc"${s==='p'?` data-slot="${i}"`:''}></span>` : '<span></span>')).join('');
 }
 const WIDE = matchMedia('(min-width: 900px)');
 WIDE.addEventListener('change', ()=>{ if(duel && current==='duel') renderDuel(); });
@@ -126,10 +125,10 @@ function playEvents(){
 }
 
 /* ---- actions ---- */
-function tryStage(i,l){
+function tryStage(i,l,slot){
   const g = duel.g;
-  if(SNAP.stage(g,'p',i,l)){ duel.sel = null; SND.play('flip'); renderDuel(); return true; }
-  SND.play('deny'); const why = SNAP.locked(g,'p',l); toast(why || (SNAP.freeSlot(g,'p',l)<0 ? 'Ce lieu est plein.' : "Pas assez d'énergie.")); renderDuel(); return false;
+  if(SNAP.stage(g,'p',i,l,slot)){ duel.sel = null; SND.play('flip'); renderDuel(); return true; }
+  SND.play('deny'); const why = SNAP.locked(g,'p',l); toast(why || (slot!=null && !SNAP.slotFree(g,'p',l,slot) && SNAP.freeSlot(g,'p',l)>=0 ? 'Cette case est prise.' : SNAP.freeSlot(g,'p',l)<0 ? 'Ce lieu est plein.' : "Pas assez d'énergie.")); renderDuel(); return false;
 }
 function tryPower(l){ if(SNAP.stagePower(duel.g,'p',l)){ duel.sel = null; SND.play('cast'); renderDuel(); return true; } SND.play('deny'); toast('Impossible ici.'); renderDuel(); return false; }
 function clickPower(){
@@ -164,9 +163,9 @@ window.addEventListener('pointermove', e=>{
     hideTip(); renderDuel(); document.body.classList.add('dragging');
   }
   drag.ghost.style.transform = `translate(${e.clientX - drag.w/2}px, ${e.clientY - drag.h*.6}px) rotate(-4deg) scale(1.06)`;
-  $$('.lc.hover').forEach(x=>x.classList.remove('hover'));
+  $$('.lc.hover, .slotc.hover').forEach(x=>x.classList.remove('hover'));
   const over = document.elementFromPoint(e.clientX, e.clientY), lc = over && over.closest && over.closest('.lc');
-  if(lc && lc.classList.contains('drop')) lc.classList.add('hover');
+  if(lc && lc.classList.contains('drop')){ lc.classList.add('hover'); const sc = over.closest('.slotc[data-slot]'); if(sc) sc.classList.add('hover'); }
   e.preventDefault();
 }, {passive:false});
 function endDrag(e){
@@ -175,9 +174,9 @@ function endDrag(e){
   if(!d.moved) return;
   lastDrop = Date.now(); document.body.classList.remove('dragging');
   if(d.ghost) d.ghost.remove();
-  $$('.lc.hover').forEach(x=>x.classList.remove('hover'));
+  $$('.lc.hover, .slotc.hover').forEach(x=>x.classList.remove('hover'));
   const over = e && document.elementFromPoint(e.clientX, e.clientY), lc = over && over.closest && over.closest('.lc');
-  if(lc){ const l = +lc.dataset.l; if(d.kind==='hp') tryPower(l); else tryStage(d.i, l); }
+  if(lc){ const l = +lc.dataset.l, sc = over.closest('.slotc[data-slot]'); if(d.kind==='hp') tryPower(l); else tryStage(d.i, l, sc ? +sc.dataset.slot : undefined); }
   else { duel.sel = null; renderDuel(); }
 }
 window.addEventListener('pointerup', endDrag);
@@ -199,7 +198,7 @@ $('#dgame').addEventListener('click', e=>{
     if(duel.sel===i){ const el = document.querySelector(`[data-hand="${i}"]`); showTip(el, {k:'card', id:c.id, atk:c.atk, hp:c.hp, cost:c.cost}); } return; }
   if(staged && my){ SNAP.unstage(g,'p',+staged.dataset.staged); SND.play('click'); renderDuel(); return; }
   if(lc && my && duel.sel==='hp'){ tryPower(+lc.dataset.l); return; }
-  if(lc && my && duel.sel!=null){ tryStage(duel.sel, +lc.dataset.l); return; }
+  if(lc && my && duel.sel!=null){ const sc = e.target.closest('.slotc[data-slot]'); tryStage(duel.sel, +lc.dataset.l, sc ? +sc.dataset.slot : undefined); return; }
   if(bs){ const c = SNAP.findCard(g,+bs.dataset.uid); if(c) showTip(bs, {k:'card', id:c.id, atk:c.atk, hp:c.hp, max:c.max}); return; }
   if(lt){ showTip(lt, {k:'loc', l:+lt.dataset.lt}); return; }
   if(duel.sel!=null){ duel.sel = null; renderDuel(); }

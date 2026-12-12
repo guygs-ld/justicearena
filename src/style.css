@@ -555,3 +555,22 @@ body.dragging .hcw.sel{opacity:.25}
 @media (min-width:640px){.ctl .energy{width:74px;height:74px}.ctl .energy b{font-size:2.3rem}.endt{min-width:160px}.endt span{font-size:1.35rem}}
 /* copie glissée : jamais d'animation de position */
 .ghost-drag{transition:none!important;animation:none!important}
+/* navigation : nombre de boutons variable */
+.bnav{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
+@media (min-width:900px){.bnav{width:min(560px,92vw)}}
+
+/* ---- terrain : plus haut, sans cadre ---- */
+.arenaw{flex:1 1 auto!important;min-height:0}
+#s-duel .arena{height:100%;padding:6px 0 44px;border-radius:0;box-shadow:none;
+  background:radial-gradient(ellipse 60% 45% at 50% 50%,rgba(120,70,220,.22),transparent 70%),radial-gradient(ellipse 80% 60% at 50% 50%,rgba(30,120,255,.16),transparent 75%)}
+.arena::before{display:none}
+.lc+.lc{border-left:0;background:linear-gradient(180deg,transparent,rgba(255,255,255,.13) 18%,rgba(255,255,255,.13) 82%,transparent) left/1px 100% no-repeat}
+.arena .lc{grid-template-rows:1fr auto 1fr;gap:10px}
+.ls.e{align-self:end}.ls.p{align-self:start}
+.lt{box-shadow:0 6px 16px rgba(0,0,0,.5);border-radius:12px}
+.slotc{border:1.5px dashed rgba(170,190,255,.14);border-radius:7px}
+.pbot{flex:0 0 auto!important;height:clamp(120px,24dvh,200px)}
+/* cases libres mises en avant quand une carte est choisie */
+.lc.drop .ls.p{box-shadow:none}
+.lc.drop .ls.p .slotc[data-slot]{border-color:rgba(255,215,90,.55);background:rgba(255,215,90,.07);cursor:pointer}
+.lc.drop .ls.p .slotc.hover,.lc.drop .ls.p .slotc[data-slot]:hover{border-style:solid;border-color:#ffd75a;background:rgba(255,215,90,.25)}

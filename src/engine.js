@@ -54,6 +54,11 @@ const SNAP = (function(){
     for(let i=0;i<capOf(g,l);i++) if(!used.has(i)) return i;
     return -1;
   }
+  /* case précise libre ? */
+  function slotFree(g,s,l,slot){
+    if(!(slot>=0 && slot<capOf(g,l))) return false;
+    return !g.board[s][l].some(c=>c.slot===slot) && !g.side[s].staged.some(q=>q.loc===l && q.slot===slot) && !g.queue.some(q=>!q.hp && q.s===s && q.loc===l && q.slot===slot);
+  }
   const occupied = (g,s,l) => capOf(g,l) - [...Array(capOf(g,l)).keys()].filter(i=>!new Set(g.board[s][l].map(c=>c.slot).concat(g.side[s].staged.filter(q=>q.loc===l).map(q=>q.slot), g.queue.filter(q=>!q.hp && q.s===s && q.loc===l).map(q=>q.slot))).has(i)).length;
   function mk(id,s,l,slot,tok){ const c = C(id); return {uid:UID++, id, s, loc:l, slot, atk:c.atk, hp:c.hp, max:c.hp, turn:0, tok:!!tok}; }
   function addToken(g,s,l,tid){
@@ -64,17 +69,18 @@ const SNAP = (function(){
     if(locK(g,l)==='sing' && g.turn>4) return 'Ce lieu est fermé après le tour 4.';
     return '';
   }
-  function canPlay(g,s,hi,l){
+  function canPlay(g,s,hi,l,slot){
     if(g.over) return false;
     const id = g.side[s].hand[hi]; if(id==null) return false;
     if(C(id).cost > g.side[s].energy) return false;
     if(l==null) return true;
-    return freeSlot(g,s,l)>=0 && !locked(g,s,l);
+    if(locked(g,s,l)) return false;
+    return slot==null ? freeSlot(g,s,l)>=0 : slotFree(g,s,l,slot);
   }
-  function stage(g,s,hi,l){
-    if(!canPlay(g,s,hi,l)) return false;
+  function stage(g,s,hi,l,slot){
+    if(!canPlay(g,s,hi,l,slot)) return false;
     const S = g.side[s], id = S.hand.splice(hi,1)[0];
-    S.energy -= C(id).cost; S.staged.push({id, loc:l, s, slot:freeSlot(g,s,l), uid:UID++});
+    S.energy -= C(id).cost; S.staged.push({id, loc:l, s, slot: slot==null ? freeSlot(g,s,l) : slot, uid:UID++});
     return true;
   }
   function unstage(g,s,uid){
@@ -281,6 +287,6 @@ const SNAP = (function(){
   const loanDeck = () => buildDeck(null, 4);
 
   return {NLOC, CAP, TURNS, newGame, atkOf, locHp, locAtk, standing, canPlay, stage, unstage, canPower, stagePower, cancelPower, heroPw,
-    snap, retreat, endTurn, revealNext, strike, reap, afterCombat, finishTurn, aiTurn, aiDeck, autoDeck, loanDeck, locked, locK, capOf, freeSlot, findCard, other};
+    snap, retreat, endTurn, revealNext, strike, reap, afterCombat, finishTurn, aiTurn, aiDeck, autoDeck, loanDeck, locked, locK, capOf, freeSlot, slotFree, findCard, other};
 })();
 if(typeof module!=='undefined') module.exports = SNAP;
