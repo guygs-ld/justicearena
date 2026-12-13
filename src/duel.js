@@ -4,9 +4,23 @@
 let duel = null;
 function startDuel(ids, hero, loan){
   const others = HERO_KEYS.filter(k=>k!==hero), he = others[Math.floor(Math.random()*others.length)];
-  duel = {g: SNAP.newGame(ids, SNAP.aiDeck(0), {heroP:hero, heroE:he}), level:0, sel:null, busy:false, over:false, loan, hero, ids};
-  go('duel'); SND.play('turn'); renderDuel(); playEvents(); banner('Tour 1'); startTimer();
+  const D = duel = {g: SNAP.newGame(ids, SNAP.aiDeck(0), {heroP:hero, heroE:he}), level:0, sel:null, busy:true, over:false, loan, hero, ids, locShown:0, focus:null, glow:null};
+  D.g.ev.length = 0;
+  go('duel'); renderDuel();
+  (async ()=>{
+    await wait(500);
+    for(let l=0;l<SNAP.NLOC;l++){
+      if(duel!==D) return;
+      D.locShown = l+1; renderDuel();
+      const t = document.querySelector(`.lt[data-lt="${l}"]`); if(t) t.classList.add('reveal');
+      SND.play('cast'); await wait(650);
+    }
+    if(duel!==D) return;
+    D.busy = false; renderDuel(); SND.play('turn'); await bannerW('Tour 1'); startTimer();
+  })();
 }
+/* attente du bandeau */
+function bannerW(t){ banner(t); return wait(1250); }
 RENDER.duel = ()=>{ if(duel) renderDuel(); };
 
 /* ---- rendu ---- */
@@ -38,10 +52,11 @@ function renderDuel(){
   const selId = (sel!=null && sel!=='hp') ? g.side.p.hand[sel] : (sel==='hp' ? -1 : null);
   let html = '';
   for(let l=0;l<SNAP.NLOC;l++){
-    const L = g.locs[l], def = LOCS[L.i], pe = SNAP.locHp(g,'e',l), pp = SNAP.locHp(g,'p',l);
+    const L0 = g.locs[l], L = (duel.locShown!=null && l>=duel.locShown) ? {i:L0.i, rev:false} : L0, def = LOCS[L.i], pe = SNAP.locHp(g,'e',l), pp = SNAP.locHp(g,'p',l);
+    const fc = duel.focus==null ? '' : duel.focus===l ? ' focus' : ' dim', gl = duel.glow && duel.glow.l===l ? ' glow-'+duel.glow.s : '';
     const can = my && (sel==='hp' ? SNAP.canPower(g,'p',l) : (selId!=null && SNAP.canPlay(g,'p',sel,l)));
     const hpHere = g.side.p.hp && g.side.p.hp.loc===l && SNAP.heroPw(g,'p').target;
-    html += `<div class="lc${selId!=null && my ? (can?' drop':' nodrop') : ''}" data-l="${l}">
+    html += `<div class="lc${selId!=null && my ? (can?' drop':' nodrop') : ''}${fc}${gl}" data-l="${l}">
       <div class="ls e">${sideGrid(g,'e',l)}</div>
       <div class="loc">
         <span class="lp e${pe>pp?' lead':''}" title="Vie totale adverse ici">${pe}</span>
@@ -251,27 +266,86 @@ function tickTimer(){
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && turnT) tickTimer(); });
 
 const wait = ms => new Promise(r=>setTimeout(r, reduceM ? Math.min(ms,120) : ms));
+/* ---- animations du combat ---- */
+const slotEl = uid => document.querySelector(`.bslot[data-uid="${uid}"]`);
+const centerOf = el => { const r = el.getBoundingClientRect(); return {x:r.left+r.width/2, y:r.top+r.height/2, w:r.width, h:r.height}; };
+function fxAt(x, y, cls, ms){ const f = document.createElement('div'); f.className = 'fx '+cls; f.style.left = x+'px'; f.style.top = y+'px'; document.body.appendChild(f); setTimeout(()=>f.remove(), ms||700); return f; }
+function lunge(el, t){
+  if(!el || !t || reduceM) return Promise.resolve();
+  const a = centerOf(el), b = centerOf(t), dx = b.x-a.x, dy = b.y-a.y;
+  el.style.zIndex = 20;
+  const an = el.animate([{transform:'none'},{transform:`translate(${dx*-.08}px,${dy*-.08}px) scale(.96)`, offset:.25},{transform:`translate(${dx*.72}px,${dy*.72}px) scale(1.12)`, offset:.55},{transform:'none'}], {duration:560, easing:'ease-in-out'});
+  return an.finished.then(()=>{ el.style.zIndex = ''; }, ()=>{});
+}
+function projectile(from, to, side){
+  return new Promise(res=>{
+    if(!from || !to){ res(); return; }
+    const a = centerOf(from), b = centerOf(to), p = document.createElement('div');
+    p.className = 'proj proj-'+side; p.style.left = a.x+'px'; p.style.top = a.y+'px'; document.body.appendChild(p);
+    const dx = b.x-a.x, dy = b.y-a.y, lift = Math.min(90, Math.abs(dy)*.35);
+    if(reduceM){ p.remove(); res(); return; }
+    p.animate([{transform:'translate(-50%,-50%) scale(.4)', opacity:.6},{transform:`translate(calc(-50% + ${dx*.5}px), calc(-50% + ${dy*.5 - lift}px)) scale(1.15)`, opacity:1, offset:.5},{transform:`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.9)`, opacity:1}], {duration:720, easing:'cubic-bezier(.45,0,.55,1)'})
+      .finished.then(()=>{ p.remove(); fxAt(b.x, b.y, 'boom boom-'+side, 800); res(); }, ()=>{ p.remove(); res(); });
+  });
+}
+async function combatAt(D, l){
+  const g = D.g;
+  D.focus = l; renderDuel(); await wait(450);
+  g.ev.length = 0;
+  const n = SNAP.strike(g, l), evs = g.ev.splice(0);
+  if(n){
+    /* chaque attaque : la carte bondit sur sa cible, impact et dégâts */
+    const pairs = []; for(let k=0;k<evs.length;k++) if(evs[k].k==='atk') pairs.push({a:evs[k], h:evs[k+1] && evs[k+1].k==='hit' ? evs[k+1] : null});
+    SND.play('hit');
+    await Promise.all(pairs.map((p,k)=>wait(k*170).then(()=>{
+      const el = slotEl(p.a.uid), t = slotEl(p.a.tgt);
+      setTimeout(()=>{ if(t){ const c = centerOf(t); fxAt(c.x, c.y, 'spark-hit', 500); t.classList.remove('hurt'); void t.offsetWidth; t.classList.add('hurt'); if(p.h) floatOn(t, '-'+p.h.n, false); } if(k%2===0) SND.play('hit'); }, reduceM ? 0 : 300);
+      return lunge(el, t);
+    })));
+    renderDuel(); await wait(350);
+    const dead = []; for(const s of ['p','e']) g.board[s][l].forEach(c=>{ if(c.hp<=0) dead.push(c.uid); });
+    if(dead.length){ dead.forEach(u=>{ const el = slotEl(u); if(el) el.classList.add('dying'); }); SND.play('die'); await wait(560); }
+    SNAP.reap(g); g.ev.length = 0; renderDuel();
+  }
+  /* le camp qui mène s'illumine et tire sur le héros adverse */
+  const r = SNAP.locDamage(g, l); g.ev.length = 0;
+  if(r){
+    const win = SNAP.other(r.s);
+    D.glow = {l, s:win}; renderDuel(); SND.play('cast'); await wait(450);
+    const tile = document.querySelector(`.lc[data-l="${l}"] .lt`), hero = $(r.s==='p' ? '#heroP' : '#heroE');
+    await projectile(tile, hero, win);
+    SND.play('hit'); renderDuel();
+    const h = $(r.s==='p' ? '#heroP' : '#heroE'); h.classList.remove('shake','hurt'); void h.offsetWidth; h.classList.add('shake','hurt'); setTimeout(()=>h.classList.remove('shake','hurt'), 800); floatOn(h, `-${r.n} PV`, false);
+    const fl = document.createElement('div'); fl.className = 'hflash'+(r.s==='p'?' me':''); document.body.appendChild(fl); setTimeout(()=>fl.remove(), 600);
+    await wait(750);
+  } else {
+    const tile = document.querySelector(`.lc[data-l="${l}"] .lt`); if(tile) floatOn(tile, 'Égalité', true);
+    await wait(700);
+  }
+  D.glow = null;
+}
 $('#dend').onclick = async ()=>{
   if(!duel || duel.busy || duel.g.over) return;
   const D = duel, g = D.g;
   D.sel = null; D.busy = true; hideTip(); stopTimer();
   SNAP.aiTurn(g,'e',D.level);
   if(g.over){ renderDuel(); playEvents(); return finishDuel(); }
+  /* 1. révélation des cartes, une par une */
   SNAP.endTurn(g); renderDuel(); playEvents(); SND.play('turn');
-  await wait(380);
-  while(duel===D && SNAP.revealNext(g)){ renderDuel(); playEvents(); await wait(520); }
+  await wait(450);
+  while(duel===D && SNAP.revealNext(g)){ renderDuel(); playEvents(); await wait(700); }
   if(duel!==D) return;
-  if(SNAP.strike(g)){ renderDuel(); playEvents(); await wait(650);
-    const dead = [];
-    for(const s of ['p','e']) for(let l=0;l<SNAP.NLOC;l++) g.board[s][l].forEach(c=>{ if(c.hp<=0) dead.push(c.uid); });
-    dead.forEach(u=>{ const el = document.querySelector(`.bslot[data-uid="${u}"]`); if(el) el.classList.add('dying'); });
-    if(dead.length) await wait(480);
-  }
+  /* 2. combat, lieu par lieu */
+  await bannerW(`Tour ${g.turn} : Combat`);
+  for(let l=0;l<SNAP.NLOC;l++){ if(duel!==D) return; await combatAt(D, l); }
   if(duel!==D) return;
-  SNAP.afterCombat(g); D.busy = false; renderDuel(); playEvents();
-  if(g.over) return setTimeout(finishDuel, 600);
-  startTimer();
-  banner(g.turn===SNAP.TURNS ? 'Dernier tour · 3 dégâts par lieu' : (g.turn===3 || g.turn===5) ? `Tour ${g.turn} · ${locValue(g.turn)} dégâts par lieu` : `Tour ${g.turn}`);
+  D.focus = null;
+  SNAP.afterCombat(g, true); renderDuel(); playEvents();
+  if(g.over){ await wait(500); D.busy = false; return finishDuel(); }
+  await wait(300);
+  await bannerW(g.turn===SNAP.TURNS ? 'Dernier tour · 3 dégâts par lieu' : (g.turn===3 || g.turn===5) ? `Tour ${g.turn} · ${locValue(g.turn)} dégâts par lieu` : `Tour ${g.turn}`);
+  if(duel!==D) return;
+  D.busy = false; renderDuel(); startTimer();
 };
 $('#dret').onclick = async ()=>{
   if(!duel || duel.busy || duel.over) return;

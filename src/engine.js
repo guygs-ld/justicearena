@@ -157,9 +157,11 @@ const SNAP = (function(){
     return c;
   }
   /* Combat : 1) frappes simultanées  2) retrait des cartes détruites */
-  function strike(g){
+  /* combat : tous les lieux, ou un seul (only) pour l'affichage pas à pas */
+  function strike(g, only){
     const hits = [];
     for(let l=0;l<NLOC;l++){
+      if(only!=null && l!==only) continue;
       for(const s of ['p','e']){
         const o = other(s), foes = g.board[o][l].slice().sort((a,b)=>a.slot-b.slot);
         for(const c of g.board[s][l]){
@@ -180,12 +182,18 @@ const SNAP = (function(){
     }
   }
   /* Le camp qui a le moins de vie totale dans un lieu prend la valeur du lieu */
-  function locDamage(g){
-    for(let l=0;l<NLOC;l++){ const p = locHp(g,'p',l), e = locHp(g,'e',l); if(p===e) continue; hitHero(g, p<e ? 'p' : 'e', locValue(g.turn), l); }
+  function locDamage(g, only){
+    let r = null;
+    for(let l=0;l<NLOC;l++){
+      if(only!=null && l!==only) continue;
+      const p = locHp(g,'p',l), e = locHp(g,'e',l); if(p===e) continue;
+      const s = p<e ? 'p' : 'e', n = locValue(g.turn); hitHero(g, s, n, l); r = {s, n, l};
+    }
+    return r;
   }
-  function afterCombat(g){
+  function afterCombat(g, dmgDone){
     reap(g);
-    locDamage(g);
+    if(!dmgDone) locDamage(g);
     if(g.hp.p<=0 || g.hp.e<=0){ g.ko = true; return endGame(g); }
     for(let l=0;l<NLOC;l++) if(locK(g,l)==='altar') g.board.p[l].concat(g.board.e[l]).forEach(c=>{ c.max += 1; c.hp += 1; ev(g,'heal',{uid:c.uid, n:1}); });
     if(g.turn>=TURNS) return endGame(g);
@@ -308,7 +316,7 @@ const SNAP = (function(){
   const autoDeck = counts => buildDeck(counts, 1.5);
   const loanDeck = () => buildDeck(null, 4);
 
-  return {NLOC, CAP, TURNS, newGame, leads, charge, atkOf, locHp, locAtk, standing, canPlay, stage, unstage, canPower, stagePower, cancelPower, heroPw,
+  return {NLOC, CAP, TURNS, newGame, locDamage, leads, charge, atkOf, locHp, locAtk, standing, canPlay, stage, unstage, canPower, stagePower, cancelPower, heroPw,
     snap, retreat, endTurn, revealNext, strike, reap, afterCombat, finishTurn, aiTurn, aiDeck, autoDeck, loanDeck, locked, locK, capOf, freeSlot, slotFree, findCard, other};
 })();
 if(typeof module!=='undefined') module.exports = SNAP;

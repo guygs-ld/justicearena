@@ -692,3 +692,50 @@ body.dragging .hcw.sel{opacity:.25}
 #ultpick .srow small{max-width:60%}
 .lval{left:5px!important;top:5px!important;transform:none!important}
 .lval{white-space:nowrap;display:flex!important;align-items:center;gap:2px}.lval::before{margin:0}
+
+/* ================= ANIMATIONS DU TOUR ================= */
+/* révélation des cartes : retournement + éclat */
+.bslot.pop{animation:pop2 .7s cubic-bezier(.2,.8,.3,1.2)}
+@keyframes pop2{0%{transform:rotateY(90deg) scale(1.35);filter:brightness(2.4)}55%{transform:rotateY(0) scale(1.12);filter:brightness(1.5)}100%{transform:none;filter:none}}
+.bslot.pop::before{content:"";position:absolute;inset:-12%;border-radius:12px;z-index:-1;background:radial-gradient(circle,rgba(255,236,170,.75),transparent 65%);animation:popglow .8s ease-out forwards}
+@keyframes popglow{from{opacity:1;transform:scale(.6)}to{opacity:0;transform:scale(1.5)}}
+/* révélation des lieux */
+.lt.reveal{animation:ltrev2 .8s ease-out}
+@keyframes ltrev2{0%{transform:rotateX(90deg) scale(.85);filter:brightness(3) saturate(0)}60%{transform:rotateX(0) scale(1.06);filter:brightness(1.6)}100%{transform:none;filter:none}}
+/* lieu en cours de combat */
+.lc{transition:opacity .3s, filter .3s}
+.lc.dim{opacity:.38;filter:saturate(.4)}
+.lc.focus{z-index:3}
+.lc.focus .lt{transform:scale(1.05);transition:transform .3s}
+.lc.glow-p .lt{box-shadow:0 0 0 3px #6fc0ff,0 0 26px 6px rgba(74,163,255,.9)!important;animation:glowp 1s ease-in-out infinite}
+.lc.glow-e .lt{box-shadow:0 0 0 3px #ff8a7a,0 0 26px 6px rgba(255,90,70,.9)!important;animation:glowe 1s ease-in-out infinite}
+.lc.glow-p .ls.p,.lc.glow-e .ls.e{filter:drop-shadow(0 0 10px rgba(255,236,170,.6))}
+@keyframes glowp{50%{filter:brightness(1.35)}}
+@keyframes glowe{50%{filter:brightness(1.35)}}
+/* coups portés */
+.bslot.hurt{animation:hurtc .4s}
+@keyframes hurtc{25%{transform:translateX(-4px);filter:brightness(2) sepia(1) hue-rotate(-40deg) saturate(4)}60%{transform:translateX(3px)}}
+.fx{position:fixed;z-index:200;pointer-events:none;transform:translate(-50%,-50%)}
+.fx.spark-hit{width:54px;height:54px;background:radial-gradient(circle,#fff 0 12%,#ffe28a 22%,rgba(255,140,40,.6) 40%,transparent 66%);border-radius:50%;animation:sparkhit .5s ease-out forwards}
+@keyframes sparkhit{from{transform:translate(-50%,-50%) scale(.3)}to{transform:translate(-50%,-50%) scale(1.5);opacity:0}}
+/* projectile vers le héros */
+.proj{position:fixed;z-index:210;width:26px;height:26px;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}
+.proj-p{background:radial-gradient(circle,#fff 0 20%,#8fd0ff 40%,#1f6fff 70%,transparent 72%);box-shadow:0 0 18px 6px rgba(74,163,255,.85)}
+.proj-e{background:radial-gradient(circle,#fff 0 20%,#ffb0a0 40%,#e0402a 70%,transparent 72%);box-shadow:0 0 18px 6px rgba(255,90,70,.85)}
+.fx.boom{width:120px;height:120px;border-radius:50%;animation:boom .8s ease-out forwards}
+.fx.boom-p{background:radial-gradient(circle,#fff 0 10%,rgba(143,208,255,.9) 25%,rgba(31,111,255,.4) 45%,transparent 68%)}
+.fx.boom-e{background:radial-gradient(circle,#fff 0 10%,rgba(255,176,160,.9) 25%,rgba(224,64,42,.4) 45%,transparent 68%)}
+@keyframes boom{from{transform:translate(-50%,-50%) scale(.2);opacity:1}to{transform:translate(-50%,-50%) scale(1.6);opacity:0}}
+/* héros touché */
+#s-duel .hero.hurt .hp-face{animation:herohurt .7s}
+@keyframes herohurt{20%{filter:brightness(2) sepia(1) hue-rotate(-40deg) saturate(5)}100%{filter:none}}
+#s-duel .hero .hp-pv{transition:transform .2s}
+#s-duel .hero.hurt .hp-pv{animation:pvbump .6s}
+@keyframes pvbump{30%{transform:scale(1.5)}}
+.hflash{position:fixed;inset:0;z-index:150;pointer-events:none;background:radial-gradient(ellipse at 50% 0%,rgba(255,60,40,.35),transparent 60%);animation:hflash .6s ease-out forwards}
+.hflash.me{background:radial-gradient(ellipse at 50% 100%,rgba(255,60,40,.4),transparent 60%)}
+@keyframes hflash{from{opacity:1}to{opacity:0}}
+.flt{font-size:1.5rem}
+.banner{animation-duration:1.25s}
+@media (prefers-reduced-motion:reduce){.proj,.fx{display:none}}
+.banner{padding:.35em 1.2em;border-radius:14px;background:linear-gradient(90deg,transparent,rgba(5,10,28,.92) 15%,rgba(5,10,28,.92) 85%,transparent);font-size:clamp(1.9rem,9vw,3.2rem)}
