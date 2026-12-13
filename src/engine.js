@@ -1,9 +1,9 @@
 /* ============================================================
    MOTEUR DE DUEL (sans DOM) : 3 lieux, 6 tours, énergie = n° du tour.
-   Chaque lieu vaut 1, 2 ou 3 dégâts. Les cartes se posent face cachée puis
+   Tous les lieux valent 1 dégât aux tours 1-2, 2 aux tours 3-4, 3 aux tours 5-6. Les cartes se posent face cachée puis
    se révèlent ; à la fin du tour, les cartes face à face se frappent, puis
    le camp qui a le moins de vie totale dans un lieu prend sa valeur en
-   dégâts sur son héros. Héros à 18 PV : à 0, la partie s'arrête.
+   dégâts sur son héros. Héros à 16 PV : à 0, la partie s'arrête.
    Après 6 tours, le héros qui a le plus de PV gagne (départage : lieux menés).
    Ultime : gratuite, une fois par partie, quand votre héros a perdu 5 PV.
    ============================================================ */
@@ -20,8 +20,7 @@ const SNAP = (function(){
   function newGame(dp, de, o){
     o = o||{};
     const pool = shuffle(LOCS.map((l,i)=>i));
-    const vals = shuffle(LOC_VALUES.slice());
-    const g = {turn:0, locs:pool.splice(0,NLOC).map((i,l)=>({i, rev:false, v:vals[l]})), pool, hp:{p:HERO_HP, e:HERO_HP}, board:{p:[[],[],[]], e:[[],[],[]]},
+    const g = {turn:0, locs:pool.splice(0,NLOC).map(i=>({i, rev:false})), pool, hp:{p:HERO_HP, e:HERO_HP}, board:{p:[[],[],[]], e:[[],[],[]]},
       side:{p:mkSide(dp), e:mkSide(de)}, dead:0, log:[], ev:[], over:false, winner:null, stake:1, pend:0,
       snapped:{p:false,e:false}, retreat:null, hero:{p:o.heroP||'sup', e:o.heroE||'bat'}, queue:[], first:'p', played:{p:0,e:0}};
     for(let i=0;i<3;i++){ draw(g,'p',true); draw(g,'e',true); }
@@ -182,7 +181,7 @@ const SNAP = (function(){
   }
   /* Le camp qui a le moins de vie totale dans un lieu prend la valeur du lieu */
   function locDamage(g){
-    for(let l=0;l<NLOC;l++){ const p = locHp(g,'p',l), e = locHp(g,'e',l); if(p===e) continue; hitHero(g, p<e ? 'p' : 'e', g.locs[l].v, l); }
+    for(let l=0;l<NLOC;l++){ const p = locHp(g,'p',l), e = locHp(g,'e',l); if(p===e) continue; hitHero(g, p<e ? 'p' : 'e', locValue(g.turn), l); }
   }
   function afterCombat(g){
     reap(g);
@@ -220,7 +219,7 @@ const SNAP = (function(){
   function evalFor(g,s){
     const o = other(s);
     let d = (g.hp[s] - g.hp[o]) * 1.5;
-    for(let l=0;l<NLOC;l++){ const dv = locHp(g,s,l) - locHp(g,o,l); d += Math.tanh(dv/4)*g.locs[l].v*1.2 + (locAtk(g,s,l) - locAtk(g,o,l))*.15; }
+    for(let l=0;l<NLOC;l++){ const dv = locHp(g,s,l) - locHp(g,o,l); d += Math.tanh(dv/4)*locValue(g.turn)*1.2 + (locAtk(g,s,l) - locAtk(g,o,l))*.15; }
     if(!g.side[s].hpUsed && charge(g,s)>=ULT_CHARGE) d += .6;
     if(!g.side[o].hpUsed && charge(g,o)>=ULT_CHARGE) d -= .6;
     return d;

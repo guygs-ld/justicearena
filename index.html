@@ -82,7 +82,7 @@ if(ok)return{pat:t[0],txt:t[1].replace(/\bN\b/g,n),target:t[2],n};}
 return null;
 }
 const HEROES={
-sup:{n:"Superman",t:"L'Homme d'acier",pw:{n:"Sunlight",cost:0,fx:"sun:3"},hue:212,scene:'sky'},
+sup:{n:"Superman",t:"L'Homme d'acier",pw:{n:"Sunlight",cost:0,fx:"sun:4"},hue:212,scene:'sky'},
 gl:{n:"Green Lantern",t:"Le Gardien émeraude",pw:{n:"Constructions",cost:0,fx:"glchoice"},hue:140,scene:'rings'},
 mm:{n:"Martian Manhunter",t:"Le Dernier Martien",pw:{n:"Métamorphose",cost:0,fx:"copyrnd:2"},hue:8,scene:'mars'},
 bat:{n:"Batman",t:"Le Chevalier noir",pw:{n:"Batarang",cost:0,fx:"batarang:2"},hue:230,scene:'city'}
@@ -108,7 +108,8 @@ const LOCS=[
 ];
 const BOOSTER_COST=100,START_LUNES=500,DISMANTLE=20,CRAFT=120;
 const DECK_MAX=12,COPY_MAX=1;
-const HERO_HP=18,LOC_VALUES=[1,2,3],ULT_CHARGE=5;
+const HERO_HP=16,ULT_CHARGE=5;
+const locValue=turn=>Math.max(1,Math.ceil(turn/2));
 const RANKS=['Recrue','Acolyte','Justicier','Gardien','Champion','Héros','Légende','Icône'];
 function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function ridge(r,y,amp,step,mode,phase){
@@ -333,8 +334,7 @@ function mkSide(deck){return{deck:shuffle(deck.slice()),hand:[],energy:0,bonus:0
 function newGame(dp,de,o){
 o=o||{};
 const pool=shuffle(LOCS.map((l,i)=>i));
-const vals=shuffle(LOC_VALUES.slice());
-const g={turn:0,locs:pool.splice(0,NLOC).map((i,l)=>({i,rev:false,v:vals[l]})),pool,hp:{p:HERO_HP,e:HERO_HP},board:{p:[[],[],[]],e:[[],[],[]]},
+const g={turn:0,locs:pool.splice(0,NLOC).map(i=>({i,rev:false})),pool,hp:{p:HERO_HP,e:HERO_HP},board:{p:[[],[],[]],e:[[],[],[]]},
 side:{p:mkSide(dp),e:mkSide(de)},dead:0,log:[],ev:[],over:false,winner:null,stake:1,pend:0,
 snapped:{p:false,e:false},retreat:null,hero:{p:o.heroP||'sup',e:o.heroE||'bat'},queue:[],first:'p',played:{p:0,e:0}};
 for(let i=0;i<3;i++){draw(g,'p',true);draw(g,'e',true);}
@@ -482,7 +482,7 @@ if(dead.length){g.board[s][l]=arr.filter(c=>c.hp>0);dead.forEach(c=>{g.dead++;ev
 }
 }
 function locDamage(g){
-for(let l=0;l<NLOC;l++){const p=locHp(g,'p',l),e=locHp(g,'e',l);if(p===e)continue;hitHero(g,p<e?'p':'e',g.locs[l].v,l);}
+for(let l=0;l<NLOC;l++){const p=locHp(g,'p',l),e=locHp(g,'e',l);if(p===e)continue;hitHero(g,p<e?'p':'e',locValue(g.turn),l);}
 }
 function afterCombat(g){
 reap(g);
@@ -518,7 +518,7 @@ function clone(g){return JSON.parse(JSON.stringify(Object.assign({},g,{log:[],ev
 function evalFor(g,s){
 const o=other(s);
 let d=(g.hp[s]-g.hp[o])*1.5;
-for(let l=0;l<NLOC;l++){const dv=locHp(g,s,l)-locHp(g,o,l);d+=Math.tanh(dv/4)*g.locs[l].v*1.2+(locAtk(g,s,l)-locAtk(g,o,l))*.15;}
+for(let l=0;l<NLOC;l++){const dv=locHp(g,s,l)-locHp(g,o,l);d+=Math.tanh(dv/4)*locValue(g.turn)*1.2+(locAtk(g,s,l)-locAtk(g,o,l))*.15;}
 if(!g.side[s].hpUsed&&charge(g,s)>=ULT_CHARGE)d+=.6;
 if(!g.side[o].hpUsed&&charge(g,o)>=ULT_CHARGE)d-=.6;
 return d;
@@ -1119,8 +1119,8 @@ html+=`<div class="lc${selId!=null&&my?(can?' drop':' nodrop'):''}" data-l="${l}
       <div class="ls e">${sideGrid(g,'e',l)}</div>
       <div class="loc">
         <span class="lp e${pe>pp?' lead':''}" title="Vie totale adverse ici">${pe}</span>
-        <button class="lt${L.rev?'':' hidden'}${pp>pe?' mine':pe>pp?' theirs':''}" data-lt="${l}" aria-label="${L.rev?esc(def.n):'Lieu caché'}, vaut ${L.v}">
-          <span class="lval" title="Dégâts infligés chaque tour au héros qui perd ce lieu">${L.v}</span>
+        <button class="lt${L.rev?'':' hidden'}${pp>pe?' mine':pe>pp?' theirs':''}" data-lt="${l}" aria-label="${L.rev?esc(def.n):'Lieu caché'}, vaut ${locValue(g.turn)}">
+          <span class="lval" title="Dégâts infligés ce tour au héros qui perd ce lieu">${locValue(g.turn)}</span>
           <span class="la">${L.rev?locArtC(L.i):hiddenArt()}</span><span class="lshade"></span>
           <span class="ln">${L.rev?esc(def.n):'?'}</span><span class="lx">${L.rev?esc(def.t):''}</span>
         </button>
@@ -1167,7 +1167,7 @@ if(i.k==='card'){const c=CARD(i.id);return`<b>${esc(c.name)}</b><span class="tst
 if(i.k==='hero'){const H=HEROES[g.hero[i.s]],S=g.side[i.s],ch=Math.min(ULT_CHARGE,SNAP.charge(g,i.s));
 return`<b>${esc(H.n)}${i.s==='e'?' (adversaire)':''}</b><span class="tst"><i class="h">${g.hp[i.s]}</i> PV sur ${HERO_HP}</span><p><em>Ultime : ${esc(H.pw.n)}</em> · ${S.hpUsed?'déjà utilisée':ch>=ULT_CHARGE?'prête':`se charge quand le héros a perdu ${ULT_CHARGE} PV (${ch}/${ULT_CHARGE})`}<br>${esc(H.pw.txt)} Gratuite, une fois par partie.</p>`;}
 if(i.k==='loc'){const L=g.locs[i.l],pe=SNAP.locHp(g,'e',i.l),pp=SNAP.locHp(g,'p',i.l);
-return`<b>${esc(LOCS[L.i].n)} · vaut ${L.v}</b><p>Fin de tour : le camp qui a le moins de vie totale ici perd ${L.v} PV. ${pp>pe?"Vous menez ici.":pe>pp?"L'ombre mène ici.":'Égalité ici.'}</p><p>${esc(LOCS[L.i].t)}</p>`;}
+const v=locValue(g.turn);return`<b>${esc(LOCS[L.i].n)} · vaut ${v}</b><p>Fin de tour : le camp qui a le moins de vie totale ici perd ${v} PV (1 aux tours 1-2, 2 aux tours 3-4, 3 aux tours 5-6). ${pp>pe?"Vous menez ici.":pe>pp?"L'ombre mène ici.":'Égalité ici.'}</p><p>${esc(LOCS[L.i].t)}</p>`;}
 return'';
 }
 let tipT=0;
@@ -1333,7 +1333,7 @@ if(duel!==D)return;
 SNAP.afterCombat(g);D.busy=false;renderDuel();playEvents();
 if(g.over)return setTimeout(finishDuel,600);
 startTimer();
-if(g.turn!==SNAP.CHANGE)banner(g.turn===SNAP.TURNS?'Dernier tour':`Tour ${g.turn}`);
+banner(g.turn===SNAP.TURNS?'Dernier tour · 3 dégâts par lieu':(g.turn===3||g.turn===5)?`Tour ${g.turn} · ${locValue(g.turn)} dégâts par lieu`:`Tour ${g.turn}`);
 };
 $('#dret').onclick=async()=>{
 if(!duel||duel.busy||duel.over)return;
@@ -1823,7 +1823,7 @@ setupWelcome();updateBadge();if(current==='home')RENDER.home();
 </script>
 <script>
 (function(){
-  const APP_VERSION = '5cb36c3905';
+  const APP_VERSION = '2ab6b7d294';
   if(!(location.protocol==='https:' || location.hostname==='localhost') || window.top!==window.self) return;
   let reg = null;
   if('serviceWorker' in navigator) window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').then(r=>{ reg = r; }).catch(()=>{}); });

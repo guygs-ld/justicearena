@@ -65,7 +65,7 @@ function hpMatch(fx){
   return null;
 }
 const HEROES = {
-  sup:{n:"Superman", t:"L'Homme d'acier", pw:{n:"Sunlight", cost:0, fx:"sun:3"}, hue:212, scene:'sky'},
+  sup:{n:"Superman", t:"L'Homme d'acier", pw:{n:"Sunlight", cost:0, fx:"sun:4"}, hue:212, scene:'sky'},
   gl: {n:"Green Lantern", t:"Le Gardien émeraude", pw:{n:"Constructions", cost:0, fx:"glchoice"}, hue:140, scene:'rings'},
   mm: {n:"Martian Manhunter", t:"Le Dernier Martien", pw:{n:"Métamorphose", cost:0, fx:"copyrnd:2"}, hue:8, scene:'mars'},
   bat:{n:"Batman", t:"Le Chevalier noir", pw:{n:"Batarang", cost:0, fx:"batarang:2"}, hue:230, scene:'city'}
@@ -96,5 +96,7 @@ const LOCS = [
 const BOOSTER_COST = 100, START_LUNES = 500, DISMANTLE = 20, CRAFT = 120;
 const DECK_MAX = 12, COPY_MAX = 1;
 /* Règles du duel : PV des héros, valeur des lieux, charge de l'Ultime */
-const HERO_HP = 18, LOC_VALUES = [1,2,3], ULT_CHARGE = 5;
+const HERO_HP = 16, ULT_CHARGE = 5;
+/* Escalade : tous les lieux valent 1 dégât aux tours 1-2, 2 aux tours 3-4, 3 aux tours 5-6 */
+const locValue = turn => Math.max(1, Math.ceil(turn/2));
 const RANKS = ['Recrue','Acolyte','Justicier','Gardien','Champion','Héros','Légende','Icône'];

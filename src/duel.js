@@ -45,8 +45,8 @@ function renderDuel(){
       <div class="ls e">${sideGrid(g,'e',l)}</div>
       <div class="loc">
         <span class="lp e${pe>pp?' lead':''}" title="Vie totale adverse ici">${pe}</span>
-        <button class="lt${L.rev?'':' hidden'}${pp>pe?' mine':pe>pp?' theirs':''}" data-lt="${l}" aria-label="${L.rev?esc(def.n):'Lieu caché'}, vaut ${L.v}">
-          <span class="lval" title="Dégâts infligés chaque tour au héros qui perd ce lieu">${L.v}</span>
+        <button class="lt${L.rev?'':' hidden'}${pp>pe?' mine':pe>pp?' theirs':''}" data-lt="${l}" aria-label="${L.rev?esc(def.n):'Lieu caché'}, vaut ${locValue(g.turn)}">
+          <span class="lval" title="Dégâts infligés ce tour au héros qui perd ce lieu">${locValue(g.turn)}</span>
           <span class="la">${L.rev ? locArtC(L.i) : hiddenArt()}</span><span class="lshade"></span>
           <span class="ln">${L.rev ? esc(def.n) : '?'}</span><span class="lx">${L.rev ? esc(def.t) : ''}</span>
         </button>
@@ -95,7 +95,7 @@ function tipHTML(g, i){
   if(i.k==='hero'){ const H = HEROES[g.hero[i.s]], S = g.side[i.s], ch = Math.min(ULT_CHARGE, SNAP.charge(g,i.s));
     return `<b>${esc(H.n)}${i.s==='e'?' (adversaire)':''}</b><span class="tst"><i class="h">${g.hp[i.s]}</i> PV sur ${HERO_HP}</span><p><em>Ultime : ${esc(H.pw.n)}</em> · ${S.hpUsed ? 'déjà utilisée' : ch>=ULT_CHARGE ? 'prête' : `se charge quand le héros a perdu ${ULT_CHARGE} PV (${ch}/${ULT_CHARGE})`}<br>${esc(H.pw.txt)} Gratuite, une fois par partie.</p>`; }
   if(i.k==='loc'){ const L = g.locs[i.l], pe = SNAP.locHp(g,'e',i.l), pp = SNAP.locHp(g,'p',i.l);
-    return `<b>${esc(LOCS[L.i].n)} · vaut ${L.v}</b><p>Fin de tour : le camp qui a le moins de vie totale ici perd ${L.v} PV. ${pp>pe ? "Vous menez ici." : pe>pp ? "L'ombre mène ici." : 'Égalité ici.'}</p><p>${esc(LOCS[L.i].t)}</p>`; }
+    const v = locValue(g.turn); return `<b>${esc(LOCS[L.i].n)} · vaut ${v}</b><p>Fin de tour : le camp qui a le moins de vie totale ici perd ${v} PV (1 aux tours 1-2, 2 aux tours 3-4, 3 aux tours 5-6). ${pp>pe ? "Vous menez ici." : pe>pp ? "L'ombre mène ici." : 'Égalité ici.'}</p><p>${esc(LOCS[L.i].t)}</p>`; }
   return '';
 }
 let tipT = 0;
@@ -271,7 +271,7 @@ $('#dend').onclick = async ()=>{
   SNAP.afterCombat(g); D.busy = false; renderDuel(); playEvents();
   if(g.over) return setTimeout(finishDuel, 600);
   startTimer();
-  if(g.turn!==SNAP.CHANGE) banner(g.turn===SNAP.TURNS ? 'Dernier tour' : `Tour ${g.turn}`);
+  banner(g.turn===SNAP.TURNS ? 'Dernier tour · 3 dégâts par lieu' : (g.turn===3 || g.turn===5) ? `Tour ${g.turn} · ${locValue(g.turn)} dégâts par lieu` : `Tour ${g.turn}`);
 };
 $('#dret').onclick = async ()=>{
   if(!duel || duel.busy || duel.over) return;

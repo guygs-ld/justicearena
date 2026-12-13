@@ -10,14 +10,14 @@ Une seule page HTML, sans serveur. Installable sur téléphone (PWA).
 ## Règles
 - 20 cartes, chacune avec un coût, des **dégâts** et de la **vie**. Pas de pouvoirs pour l'instant.
 - Deck de 12 cartes **uniques**.
-- 3 lieux, 6 tours, énergie = numéro du tour. Chaque lieu **vaut 1, 2 ou 3**.
+- 3 lieux, 6 tours, énergie = numéro du tour. Tous les lieux valent **1 dégât aux tours 1-2, 2 aux tours 3-4, 3 aux tours 5-6**.
 - Jusqu'à 4 cartes par camp et par lieu, sur la case de votre choix.
 - Fin de chaque tour : les cartes face à face se frappent. Ensuite, dans chaque lieu,
-  le camp qui a le moins de vie totale perd la valeur du lieu en PV.
-- Les héros ont **18 PV**. À 0, la partie s'arrête (KO). Après 6 tours, le héros qui a le plus de PV gagne
+  le camp qui a le moins de vie totale perd cette valeur en PV.
+- Les héros ont **16 PV**. À 0, la partie s'arrête (KO). Après 6 tours, le héros qui a le plus de PV gagne
   (départage : le plus de lieux menés).
 - Chaque héros a une **Ultime** gratuite, utilisable une fois par partie, dès qu'il a perdu 5 PV :
-  - Superman, Sunlight : régénère 3 PV.
+  - Superman, Sunlight : régénère 4 PV.
   - Green Lantern, Constructions : Mur 0/6 ou Masse 4/2 dans un lieu, ou Bouclier (+2 vie à toutes vos cartes).
   - Batman, Batarang : 2 dégâts à la carte adverse la plus dangereuse de chaque lieu.
   - Martian Manhunter, Métamorphose : copie une carte adverse au hasard d'un lieu, avec 2 vie de moins.
