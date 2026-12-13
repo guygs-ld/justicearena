@@ -23,13 +23,14 @@ function sideGrid(g, s, l){
 const WIDE = matchMedia('(min-width: 900px)');
 WIDE.addEventListener('change', ()=>{ if(duel && current==='duel') renderDuel(); });
 function heroBtn(g,s){
-  const n = g.dmg[s], o = g.dmg[SNAP.other(s)];
-  return `<span class="hp-face">${heroArtC(g.hero[s])}</span><span class="hp-name">${esc(HEROES[g.hero[s]].n)}</span><span class="hp-pv${n>o?' worse':''}" title="PV : le plus haut perd">${n}</span>`;
+  const n = g.hp[s], o = g.hp[SNAP.other(s)];
+  return `<span class="hp-face">${heroArtC(g.hero[s])}</span><span class="hp-name">${esc(HEROES[g.hero[s]].n)}</span><span class="hp-pv${n<o?' worse':''}${n<=6?' low':''}" title="PV du héros">${n}</span>`;
 }
 function powerBtn(g,s){
   const P = HEROES[g.hero[s]].pw, S = g.side[s];
-  const state = s==='p' ? (S.hp ? 'Annuler' : S.hpUsed ? 'Utilisée' : '') : (S.hpUsed ? 'Utilisée' : '');
-  return `<span class="pimg">${powArtC(g.hero[s])}</span><span class="pc">${P.cost}</span>${state?`<span class="ps">${state}</span>`:''}`;
+  const ch = Math.min(ULT_CHARGE, SNAP.charge(g,s)), ready = ch>=ULT_CHARGE && !S.hpUsed;
+  const state = S.hpUsed ? 'Utilisée' : (s==='p' && S.hp) ? 'Annuler' : ready ? 'Prête' : `${ch}/${ULT_CHARGE}`;
+  return `<span class="pimg">${powArtC(g.hero[s])}</span><svg class="pring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" pathLength="100" stroke-dasharray="${(S.hpUsed?0:ch/ULT_CHARGE*100).toFixed(0)} 100"/></svg><span class="ps${ready?' rdy':''}">${state}</span>`;
 }
 function renderDuel(){
   if(!duel) return;
@@ -43,10 +44,13 @@ function renderDuel(){
     html += `<div class="lc${selId!=null && my ? (can?' drop':' nodrop') : ''}" data-l="${l}">
       <div class="ls e">${sideGrid(g,'e',l)}</div>
       <div class="loc">
-        <button class="lt${L.rev?'':' hidden'}" data-lt="${l}" aria-label="${L.rev?esc(def.n):'Lieu caché'}">
+        <span class="lp e${pe>pp?' lead':''}" title="Vie totale adverse ici">${pe}</span>
+        <button class="lt${L.rev?'':' hidden'}${pp>pe?' mine':pe>pp?' theirs':''}" data-lt="${l}" aria-label="${L.rev?esc(def.n):'Lieu caché'}, vaut ${L.v}">
+          <span class="lval" title="Dégâts infligés chaque tour au héros qui perd ce lieu">${L.v}</span>
           <span class="la">${L.rev ? locArtC(L.i) : hiddenArt()}</span><span class="lshade"></span>
           <span class="ln">${L.rev ? esc(def.n) : '?'}</span><span class="lx">${L.rev ? esc(def.t) : ''}</span>
         </button>
+        <span class="lp p${pp>pe?' lead':''}" title="Votre vie totale ici">${pp}</span>
         ${hpHere ? `<button class="hpm" data-hpcancel="1">⚡ ${esc(SNAP.heroPw(g,'p').n)} ↩</button>` : ''}
       </div>
       <div class="ls p">${sideGrid(g,'p',l)}</div>
@@ -58,7 +62,7 @@ function renderDuel(){
   const hb = $('#dhp'), used = g.side.p.hpUsed, staged = !!g.side.p.hp, ok = my && SNAP.canPower(g,'p');
   hb.innerHTML = powerBtn(g,'p');
   hb.className = 'hpc p' + (sel==='hp'?' sel':'') + (used?' used':'') + (staged?' staged':'') + (!staged && !used && ok?' ok':'');
-  hb.setAttribute('aria-label', `${HEROES[g.hero.p].n} : ${SNAP.heroPw(g,'p').n}, ${SNAP.heroPw(g,'p').cost} énergie`);
+  hb.setAttribute('aria-label', `Ultime de ${HEROES[g.hero.p].n} : ${SNAP.heroPw(g,'p').n}`);
   const H = g.side.p.hand;
   $('#dhand').style.setProperty('--n', Math.max(2,H.length));
   $('#dhand').innerHTML = H.length ? H.map((id,i)=>{ const c = CARD(id), okc = my && SNAP.canPlay(g,'p',i); return `<div class="hcw${okc?' ok':' no'}${sel===i?' sel':''}" data-hand="${i}" role="button" tabindex="0" aria-label="${esc(c.name)}, coût ${c.cost}, ${c.atk} dégâts, ${c.hp} vie" >${cardHTML(c)}</div>`; }).join('') : '<p class="hint">Votre main est vide.</p>';
@@ -88,8 +92,10 @@ window.addEventListener('resize', ()=>{ if(duel && current==='duel') fitDuel(); 
 /* Bulle d'information : pouvoir du héros, effet du lieu, statistiques d'une carte */
 function tipHTML(g, i){
   if(i.k==='card'){ const c = CARD(i.id); return `<b>${esc(c.name)}</b><span class="tst"><i class="a">${i.atk}</i> dégâts · <i class="h">${Math.max(0,i.hp)}</i> vie${i.max!=null && i.max!==i.hp ? ` / ${i.max}` : ''}${i.cost!=null ? ` · coût ${i.cost}` : ''}</span><p>${c.token ? 'Jeton. ' : ''}Aucun pouvoir pour l'instant.</p>`; }
-  if(i.k==='hero'){ const H = HEROES[g.hero[i.s]]; return `<b>${esc(H.n)}${i.s==='e'?' (adversaire)':''}</b><span class="tst"><i class="h">${g.dmg[i.s]}</i> PV · le plus haut perd au tour ${SNAP.TURNS}</span><p><em>${esc(H.pw.n)} · ${H.pw.cost} énergie</em><br>${esc(H.pw.txt)}${i.s==='p'?' Une fois par tour.':''}</p>`; }
-  if(i.k==='loc'){ const L = g.locs[i.l]; return L.rev ? `<b>${esc(LOCS[L.i].n)}</b><p>${esc(LOCS[L.i].t)}</p>` : `<b>Lieu caché</b><p>Il se révèle au début du tour ${i.l+1}.</p>`; }
+  if(i.k==='hero'){ const H = HEROES[g.hero[i.s]], S = g.side[i.s], ch = Math.min(ULT_CHARGE, SNAP.charge(g,i.s));
+    return `<b>${esc(H.n)}${i.s==='e'?' (adversaire)':''}</b><span class="tst"><i class="h">${g.hp[i.s]}</i> PV sur ${HERO_HP}</span><p><em>Ultime : ${esc(H.pw.n)}</em> · ${S.hpUsed ? 'déjà utilisée' : ch>=ULT_CHARGE ? 'prête' : `se charge quand le héros a perdu ${ULT_CHARGE} PV (${ch}/${ULT_CHARGE})`}<br>${esc(H.pw.txt)} Gratuite, une fois par partie.</p>`; }
+  if(i.k==='loc'){ const L = g.locs[i.l], pe = SNAP.locHp(g,'e',i.l), pp = SNAP.locHp(g,'p',i.l);
+    return `<b>${esc(LOCS[L.i].n)} · vaut ${L.v}</b><p>Fin de tour : le camp qui a le moins de vie totale ici perd ${L.v} PV. ${pp>pe ? "Vous menez ici." : pe>pp ? "L'ombre mène ici." : 'Égalité ici.'}</p><p>${esc(LOCS[L.i].t)}</p>`; }
   return '';
 }
 let tipT = 0;
@@ -115,7 +121,8 @@ function playEvents(){
     if(e.k==='reveal'||e.k==='tok'){ if(el) el.classList.add('pop'); snd('flip'); }
     else if(e.k==='atk'){ if(el) el.classList.add(el.closest('.ls.p') ? 'lunge-p' : 'lunge-e'); snd('hit'); }
     else if(e.k==='hit'){ floatOn(el, '-'+e.n, false); }
-    else if(e.k==='face'){ const h = $(e.s==='p'?'#heroP':'#heroE'); floatOn(h, '+'+e.n+' PV', false); h.classList.remove('shake'); void h.offsetWidth; h.classList.add('shake'); snd('hit'); }
+    else if(e.k==='heroheal'){ floatOn($(e.s==='p'?'#heroP':'#heroE'), '+'+e.n+' PV', true); snd('heal'); }
+    else if(e.k==='face'){ const h = $(e.s==='p'?'#heroP':'#heroE'); floatOn(h, '-'+e.n+' PV', false); if(e.l!=null){ const t = document.querySelector(`.lt[data-lt="${e.l}"]`); if(t){ t.classList.remove('strike-'+e.s); void t.offsetWidth; t.classList.add('strike-'+e.s); } } h.classList.remove('shake'); void h.offsetWidth; h.classList.add('shake'); snd('hit'); }
     else if(e.k==='change'){ setTimeout(()=>banner('Les terrains changent !'), 50); snd('cast'); }
     else if(e.k==='heal'){ floatOn(el, '+'+e.n, true); snd('heal'); }
     else if(e.k==='buff'){ if(e.n) floatOn(el, '+'+e.n+'⚔', true); snd('heal'); }
@@ -133,14 +140,29 @@ function tryStage(i,l,slot){
   if(SNAP.stage(g,'p',i,l,slot)){ duel.sel = null; SND.play('flip'); renderDuel(); return true; }
   SND.play('deny'); const why = SNAP.locked(g,'p',l); toast(why || (slot!=null && !SNAP.slotFree(g,'p',l,slot) && SNAP.freeSlot(g,'p',l)>=0 ? 'Cette case est prise.' : SNAP.freeSlot(g,'p',l)<0 ? 'Ce lieu est plein.' : "Pas assez d'énergie.")); renderDuel(); return false;
 }
-function tryPower(l){ if(SNAP.stagePower(duel.g,'p',l)){ duel.sel = null; SND.play('cast'); renderDuel(); return true; } SND.play('deny'); toast('Impossible ici.'); renderDuel(); return false; }
+function tryPower(l){ if(SNAP.stagePower(duel.g,'p',l,duel.ultOpt)){ duel.sel = null; SND.play('cast'); renderDuel(); return true; } SND.play('deny'); toast('Impossible ici.'); renderDuel(); return false; }
 function clickPower(){
   const g = duel.g;
   if(g.side.p.hp){ SNAP.cancelPower(g,'p'); duel.sel = null; SND.play('click'); renderDuel(); return; }
   if(!SNAP.canPower(g,'p')){ SND.play('deny'); return; }
-  if(!SNAP.heroPw(g,'p').target){ SNAP.stagePower(g,'p',0); duel.sel = null; SND.play('cast'); renderDuel(); return; }
-  duel.sel = duel.sel==='hp' ? null : 'hp'; SND.play('click'); renderDuel();
+  const P = SNAP.heroPw(g,'p');
+  if(P.fx==='glchoice'){ openUltPick(); return; }
+  if(!P.target){ SNAP.stagePower(g,'p',0); duel.sel = null; SND.play('cast'); renderDuel(); return; }
+  duel.ultOpt = 0; duel.sel = duel.sel==='hp' ? null : 'hp'; SND.play('click'); renderDuel();
 }
+/* Green Lantern : choix de la construction */
+const GL_OPTS = [{n:'Mur', t:'0 dégât, 6 vie, dans le lieu choisi'},{n:'Masse', t:'4 dégâts, 2 vie, dans le lieu choisi'},{n:'Bouclier', t:'+2 vie à toutes vos cartes'}];
+function openUltPick(){
+  $('#upk-list').innerHTML = GL_OPTS.map((o,i)=>`<button class="srow" data-upk="${i}"><span>${o.n}</span><small>${o.t}</small></button>`).join('');
+  $('#ultpick').showModal();
+}
+$('#upk-close').onclick = ()=>$('#ultpick').close();
+$('#upk-list').addEventListener('click', e=>{
+  const b = e.target.closest('[data-upk]'); if(!b || !duel) return;
+  const i = +b.dataset.upk; $('#ultpick').close(); duel.ultOpt = i;
+  if(i===2){ if(SNAP.stagePower(duel.g,'p',0,2)){ duel.sel = null; SND.play('cast'); } renderDuel(); return; }
+  duel.sel = 'hp'; SND.play('click'); renderDuel(); toast('Touchez un lieu pour y placer la construction.');
+});
 
 /* ---- glisser-déposer ---- */
 let drag = null, lastDrop = 0;
@@ -154,7 +176,8 @@ window.addEventListener('pointermove', e=>{
   if(!drag) return;
   if(!drag.moved){
     if(Math.hypot(e.clientX-drag.x, e.clientY-drag.y) < 8) return;
-    if(drag.kind==='hp' && (!SNAP.canPower(duel.g,'p') || !SNAP.heroPw(duel.g,'p').target)){ drag = null; return; }
+    if(drag.kind==='hp' && (!SNAP.canPower(duel.g,'p') || !SNAP.heroPw(duel.g,'p').target || SNAP.heroPw(duel.g,'p').fx==='glchoice')){ drag = null; return; }
+    if(drag.kind==='hp') duel.ultOpt = 0;
     drag.moved = true;
     const r = drag.src.getBoundingClientRect(), gh = drag.src.cloneNode(true);
     gh.classList.add('ghost-drag'); gh.classList.remove('sel'); gh.style.transition = 'none'; gh.style.margin = '0'; gh.style.width = r.width+'px'; gh.style.height = r.height+'px'; gh.removeAttribute('id');
@@ -266,12 +289,12 @@ function finishDuel(){
   else { save.st.l++; cubes = -st; lunes = g.retreat==='p' ? 0 : 5; }
   const before = rankInfo(save.rank).i, r0 = save.rank;
   save.rank = Math.max(0, save.rank + cubes); cubes = save.rank - r0; addLunes(lunes); persist(); renderDuel();
-  const pv = `Vos PV : ${g.dmg.p} · l'ombre : ${g.dmg.e}.`;
+  const pv = `Vos PV : ${g.hp.p} · l'ombre : ${g.hp.e}.`, how = g.ko ? ' (KO)' : g.tie ? ' Départagé par les lieux menés.' : '';
   if(g.retreat==='e'){ title = 'Victoire !'; text = "L'ombre a battu en retraite."; }
   else if(g.retreat==='p'){ title = 'Retraite'; text = 'Vous avez quitté le duel.'; }
-  else if(won){ title = 'Victoire !'; text = `${pv} Votre héros a le moins de PV.`; }
+  else if(won){ title = g.ko ? 'K.-O. !' : 'Victoire !'; text = `${pv}${how}`; }
   else if(draw){ title = 'Égalité'; text = `${pv} Personne ne l'emporte.`; }
-  else { title = 'Défaite'; text = `${pv} Votre héros a le plus de PV.`; }
+  else { title = 'Défaite'; text = `${pv}${how}`; }
   text += ` ${cubes>0?'+':''}${cubes} point${Math.abs(cubes)>1?'s':''} de rang${lunes?`, +${lunes} crédits`:''}.`;
   const after = rankInfo(save.rank); if(after.i>before) text += ` Nouveau rang : ${after.name} !`;
   SND.play(won?'win':'lose');

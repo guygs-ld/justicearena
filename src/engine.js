@@ -1,16 +1,15 @@
 /* ============================================================
-   MOTEUR DE DUEL (sans DOM) : 2 lieux, 10 tours, énergie = n° du tour.
-   Au tour 5, les deux lieux changent.
-   Les cartes se posent face cachée puis se révèlent. À la fin de chaque
-   tour, combat dans chaque lieu : chaque carte frappe celle d'en face
-   (ou la première carte adverse du lieu). S'il n'y a aucune carte adverse
-   dans le lieu, elle frappe le héros adverse.
-   Les héros commencent à 0 PV et les dégâts s'ajoutent : après 10 tours,
-   le héros qui a le plus de PV perd.
+   MOTEUR DE DUEL (sans DOM) : 3 lieux, 6 tours, énergie = n° du tour.
+   Chaque lieu vaut 1, 2 ou 3 dégâts. Les cartes se posent face cachée puis
+   se révèlent ; à la fin du tour, les cartes face à face se frappent, puis
+   le camp qui a le moins de vie totale dans un lieu prend sa valeur en
+   dégâts sur son héros. Héros à 18 PV : à 0, la partie s'arrête.
+   Après 6 tours, le héros qui a le plus de PV gagne (départage : lieux menés).
+   Ultime : gratuite, une fois par partie, quand votre héros a perdu 5 PV.
    ============================================================ */
 const SNAP = (function(){
   let UID = 1;
-  const NLOC = 2, CAP = 4, TURNS = 10, CHANGE = 5, HANDMAX = 7, MAXE = 10;
+  const NLOC = 3, CAP = 4, TURNS = 6, HANDMAX = 7;
   const other = s => s==='p' ? 'e' : 'p';
   const rnd = n => Math.floor(Math.random()*n);
   function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; }
@@ -21,7 +20,8 @@ const SNAP = (function(){
   function newGame(dp, de, o){
     o = o||{};
     const pool = shuffle(LOCS.map((l,i)=>i));
-    const g = {turn:0, locs:pool.splice(0,NLOC).map(i=>({i, rev:false})), pool, dmg:{p:0, e:0}, board:{p:[[],[]], e:[[],[]]},
+    const vals = shuffle(LOC_VALUES.slice());
+    const g = {turn:0, locs:pool.splice(0,NLOC).map((i,l)=>({i, rev:false, v:vals[l]})), pool, hp:{p:HERO_HP, e:HERO_HP}, board:{p:[[],[],[]], e:[[],[],[]]},
       side:{p:mkSide(dp), e:mkSide(de)}, dead:0, log:[], ev:[], over:false, winner:null, stake:1, pend:0,
       snapped:{p:false,e:false}, retreat:null, hero:{p:o.heroP||'sup', e:o.heroE||'bat'}, queue:[], first:'p', played:{p:0,e:0}};
     for(let i=0;i<3;i++){ draw(g,'p',true); draw(g,'e',true); }
@@ -45,8 +45,11 @@ const SNAP = (function(){
   const locHp = (g,s,l) => g.board[s][l].reduce((t,c)=>t+Math.max(0,c.hp),0);
   const locAtk = (g,s,l) => g.board[s][l].reduce((t,c)=>t+atkOf(g,c),0);
   /* PV des héros : ils partent de 0, les dégâts s'ajoutent, le plus haut perd */
-  const standing = g => ({dp:g.dmg.p, de:g.dmg.e});
-  function hitHero(g,s,n,uid){ if(n<=0) return; g.dmg[s] += n; ev(g,'face',{s, n, uid}); }
+  /* PV des héros et lieux menés */
+  const leads = (g,s) => { let n = 0; for(let l=0;l<NLOC;l++) if(locHp(g,s,l) > locHp(g,other(s),l)) n++; return n; };
+  const standing = g => ({hp:g.hp.p, he:g.hp.e, lp:leads(g,'p'), le:leads(g,'e')});
+  function hitHero(g,s,n,l){ if(n<=0) return; g.hp[s] = Math.max(0, g.hp[s] - n); ev(g,'face',{s, n, l}); }
+  const charge = (g,s) => HERO_HP - g.hp[s];
 
   /* ---------- placement ---------- */
   const capOf = (g,l) => locK(g,l)==='light' ? 1 : CAP;
@@ -93,18 +96,27 @@ const SNAP = (function(){
   const heroPw = (g,s) => HEROES[g.hero[s]].pw;
   function canPower(g,s,l){
     const S = g.side[s], P = heroPw(g,s);
-    if(g.over || S.hpUsed || S.hp || P.cost > S.energy) return false;
+    if(g.over || S.hpUsed || S.hp || charge(g,s) < ULT_CHARGE) return false;
     if(!P.target || l==null) return true;
     if((P.fx.startsWith('tok') || P.fx==='con') && freeSlot(g,s,l)<0) return false;
     return true;
   }
-  function stagePower(g,s,l){ if(!canPower(g,s,l)) return false; const P = heroPw(g,s); g.side[s].energy -= P.cost; g.side[s].hp = {hp:true, s, loc:P.target ? l : 0, uid:UID++}; return true; }
-  function cancelPower(g,s){ const S = g.side[s]; if(!S.hp) return false; S.energy += heroPw(g,s).cost; S.hp = null; return true; }
+  function stagePower(g,s,l,opt){ if(!canPower(g,s,l)) return false; const P = heroPw(g,s); g.side[s].hp = {hp:true, s, loc:P.target ? (l||0) : 0, opt:opt||0, uid:UID++}; return true; }
+  function cancelPower(g,s){ const S = g.side[s]; if(!S.hp) return false; S.hp = null; return true; }
   const danger = (g,c) => atkOf(g,c)*2 + c.hp;
   function hurt(g,c,n){ if(n<=0) return; c.hp -= n; ev(g,'hit',{uid:c.uid, n}); }
-  function runPower(g,s,l){
+  function runPower(g,s,l,opt){
     const P = heroPw(g,s), f = P.fx.split(':'), N = +f[1]||0, o = other(s), mine = g.board[s][l], theirs = g.board[o][l];
     switch(f[0]){
+      case 'sun': { const h = Math.min(N, HERO_HP - g.hp[s]); if(h>0){ g.hp[s] += h; ev(g,'heroheal',{s, n:h}); } break; }
+      case 'glchoice':
+        if(opt===2) cardsOf(g,s).forEach(t=>{ t.max += 2; t.hp += 2; ev(g,'heal',{uid:t.uid, n:2}); });
+        else addToken(g,s,l, opt===1 ? MACE_ID : WALL_ID);
+        break;
+      case 'batarang': for(let x=0;x<NLOC;x++){ const t = g.board[o][x].slice().sort((a,b)=>danger(g,b)-danger(g,a))[0]; if(t) hurt(g,t,N); } break;
+      case 'copyrnd': { const pool = theirs.length ? theirs : cardsOf(g,o); if(!pool.length) break;
+        const src = pool[rnd(pool.length)], slot = freeSlot(g,s,l); if(slot<0) break;
+        const c = mk(src.id,s,l,slot,true); c.atk = src.atk; c.max = c.hp = Math.max(1, src.hp - N); c.turn = g.turn; mine.push(c); ev(g,'tok',{uid:c.uid, s, loc:l}); break; }
       case 'dmgOne': { const t = theirs.slice().sort((a,b)=>danger(g,b)-danger(g,a))[0]; if(t) hurt(g,t,N); else hitHero(g,o,N); break; }
       case 'dmgAll': if(theirs.length) theirs.forEach(t=>hurt(g,t,N)); else hitHero(g,o,N); break;
       case 'heal': mine.forEach(t=>{ const h = Math.min(N, t.max - t.hp); if(h>0){ t.hp += h; ev(g,'heal',{uid:t.uid, n:h}); } }); break;
@@ -126,14 +138,14 @@ const SNAP = (function(){
   function retreat(g,s){ if(g.over) return; g.over = true; g.retreat = s; g.winner = other(s); for(const x of ['p','e']){ g.side[x].staged = []; g.side[x].hp = null; } ev(g,'over',{w:g.winner}); }
   function endTurn(g){
     if(g.over) return;
-    g.first = g.dmg.p<g.dmg.e ? 'p' : g.dmg.e<g.dmg.p ? 'e' : (Math.random()<.5?'p':'e');
+    g.first = g.hp.p>g.hp.e ? 'p' : g.hp.e>g.hp.p ? 'e' : (Math.random()<.5?'p':'e');
     const a = g.first, b = other(a), hp = x => g.side[x].hp ? [g.side[x].hp] : [];
     g.queue = g.side[a].staged.concat(hp(a), g.side[b].staged, hp(b));
     for(const x of ['p','e']){ if(g.side[x].hp) g.side[x].hpUsed = true; g.side[x].staged = []; g.side[x].hp = null; }
   }
   function revealNext(g){
     const q = g.queue.shift(); if(!q) return null;
-    if(q.hp){ const P = heroPw(g,q.s); ev(g,'power',{s:q.s, loc:q.loc}); log(g, `${SN[q.s]} : ${P.n}.`); runPower(g,q.s,q.loc); return {hp:true, q}; }
+    if(q.hp){ const P = heroPw(g,q.s); ev(g,'power',{s:q.s, loc:q.loc}); log(g, `${SN[q.s]} : ${P.n}.`); runPower(g,q.s,q.loc,q.opt); return {hp:true, q}; }
     const s = q.s, arr = g.board[s][q.loc];
     if(arr.some(c=>c.slot===q.slot) || q.slot<0 || q.slot>=capOf(g,q.loc)){ g.side[s].hand.push(q.id); ev(g,'fizzle',{s}); return {fizzle:true, q}; }
     const c = mk(q.id, s, q.loc, q.slot); c.uid = q.uid; c.turn = g.turn; arr.push(c); g.played[s]++;
@@ -153,12 +165,12 @@ const SNAP = (function(){
         const o = other(s), foes = g.board[o][l].slice().sort((a,b)=>a.slot-b.slot);
         for(const c of g.board[s][l]){
           const a = atkOf(g,c); if(a<=0) continue;
-          const t = foes.length ? (foes.find(f=>f.slot===c.slot) || foes[0]) : null;
-          hits.push([c,t,a,o]);
+          if(!foes.length) continue;
+          hits.push([c, foes.find(f=>f.slot===c.slot) || foes[0], a]);
         }
       }
     }
-    hits.forEach(([c,t,a,o])=>{ ev(g,'atk',{uid:c.uid, tgt:t ? t.uid : 0}); if(t) hurt(g,t,a); else hitHero(g,o,a,c.uid); });
+    hits.forEach(([c,t,a])=>{ ev(g,'atk',{uid:c.uid, tgt:t.uid}); hurt(g,t,a); });
     if(hits.length) log(g, 'Combat dans les lieux.');
     return hits.length;
   }
@@ -168,8 +180,14 @@ const SNAP = (function(){
       if(dead.length){ g.board[s][l] = arr.filter(c=>c.hp>0); dead.forEach(c=>{ g.dead++; ev(g,'die',{uid:c.uid, s, loc:l}); log(g, `${C(c.id).name} est détruit.`); }); }
     }
   }
+  /* Le camp qui a le moins de vie totale dans un lieu prend la valeur du lieu */
+  function locDamage(g){
+    for(let l=0;l<NLOC;l++){ const p = locHp(g,'p',l), e = locHp(g,'e',l); if(p===e) continue; hitHero(g, p<e ? 'p' : 'e', g.locs[l].v, l); }
+  }
   function afterCombat(g){
     reap(g);
+    locDamage(g);
+    if(g.hp.p<=0 || g.hp.e<=0){ g.ko = true; return endGame(g); }
     for(let l=0;l<NLOC;l++) if(locK(g,l)==='altar') g.board.p[l].concat(g.board.e[l]).forEach(c=>{ c.max += 1; c.hp += 1; ev(g,'heal',{uid:c.uid, n:1}); });
     if(g.turn>=TURNS) return endGame(g);
     startTurn(g);
@@ -177,12 +195,7 @@ const SNAP = (function(){
   function finishTurn(g){ while(g.queue.length) revealNext(g); strike(g); afterCombat(g); }
   function startTurn(g){
     g.turn++;
-    if(g.turn===CHANGE){
-      /* les deux lieux changent ; les cartes déjà posées restent */
-      for(let l=0;l<NLOC;l++){ g.pool.push(g.locs[l].i); g.locs[l] = {i:g.pool.shift(), rev:false}; }
-      ev(g,'change',{});
-    }
-    if(g.turn===1 || g.turn===CHANGE) for(let l=0;l<NLOC;l++){
+    if(g.turn===1) for(let l=0;l<NLOC;l++){
       g.locs[l].rev = true; ev(g,'loc',{l}); const k = LOCS[g.locs[l].i].k;
       if(k==='spring'){ for(let i=0;i<2;i++){ draw(g,'p'); draw(g,'e'); } }
       if(k==='ruin'){ g.board.p[l].concat(g.board.e[l]).forEach(c=>{ c.hp = 0; }); reap(g); }
@@ -191,44 +204,42 @@ const SNAP = (function(){
     }
     for(let l=0;l<NLOC;l++) if(locK(g,l)==='market'){ const p = locHp(g,'p',l), e = locHp(g,'e',l); if(p!==e) g.side[p>e?'p':'e'].bonus++; }
     while(g.pend>0){ g.stake *= 2; g.pend--; }
-    for(const s of ['p','e']){ const S = g.side[s]; S.energy = Math.min(MAXE, g.turn) + S.bonus; S.bonus = 0; S.hpUsed = false; S.hp = null; draw(g,s); }
+    for(const s of ['p','e']){ const S = g.side[s]; S.energy = g.turn + S.bonus; S.bonus = 0; S.hp = null; draw(g,s); }
     ev(g,'turn',{t:g.turn});
   }
   function endGame(g){
     while(g.pend>0){ g.stake *= 2; g.pend--; }
     g.over = true;
-    g.winner = g.dmg.p<g.dmg.e ? 'p' : g.dmg.e<g.dmg.p ? 'e' : null;
+    if(g.hp.p!==g.hp.e) g.winner = g.hp.p>g.hp.e ? 'p' : 'e';
+    else { const a = leads(g,'p'), b = leads(g,'e'); g.tie = true; g.winner = a>b ? 'p' : b>a ? 'e' : null; }
     ev(g,'over',{w:g.winner});
   }
 
   /* ---------- IA ---------- */
   function clone(g){ return JSON.parse(JSON.stringify(Object.assign({}, g, {log:[], ev:[]}))); }
   function evalFor(g,s){
-    const o = other(s), left = Math.max(0, TURNS - g.turn);
-    let d = (g.dmg[o] - g.dmg[s]) * 1.2;
-    for(let l=0;l<NLOC;l++){
-      const mine = g.board[s][l], theirs = g.board[o][l];
-      d += (locHp(g,s,l) - locHp(g,o,l))*.35 + (locAtk(g,s,l) - locAtk(g,o,l))*.55;
-      /* menace : attaque libre sur le héros au prochain tour */
-      if(left>0){ if(!theirs.length) d += locAtk(g,s,l)*.6; if(!mine.length) d -= locAtk(g,o,l)*.6; }
-    }
-    return Math.tanh(d/10)*3;
+    const o = other(s);
+    let d = (g.hp[s] - g.hp[o]) * 1.5;
+    for(let l=0;l<NLOC;l++){ const dv = locHp(g,s,l) - locHp(g,o,l); d += Math.tanh(dv/4)*g.locs[l].v*1.2 + (locAtk(g,s,l) - locAtk(g,o,l))*.15; }
+    if(!g.side[s].hpUsed && charge(g,s)>=ULT_CHARGE) d += .6;
+    if(!g.side[o].hpUsed && charge(g,o)>=ULT_CHARGE) d -= .6;
+    return d;
   }
   function simulate(g,s,plan,pl){
     const x = clone(g); x.side[other(s)].staged = []; x.side[other(s)].hp = null;
     const S = x.side[s]; S.staged = []; S.hp = null;
     for(const [id,l] of plan){ const hi = S.hand.indexOf(id); if(hi<0 || !canPlay(x,s,hi,l)) return null; stage(x,s,hi,l); }
-    if(pl!=null && !stagePower(x,s,pl)) return null;
+    if(pl!=null && !stagePower(x,s,pl[0],pl[1])) return null;
     x.queue = S.staged.concat(S.hp?[S.hp]:[]); S.staged = []; S.hp = null;
     while(x.queue.length) revealNext(x);
-    strike(x); reap(x);
+    strike(x); reap(x); locDamage(x);
     return x;
   }
   function assign(g,s,ids,random){
     const plan = [], order = ids.slice().sort((a,b)=>C(b).cost-C(a).cost);
     for(const id of order){
       let bestL = -1, bestS = -1e9;
-      for(const l of (random ? shuffle([0,1]) : [0,1])){
+      for(const l of (random ? shuffle([0,1,2]) : [0,1,2])){
         const x = simulate(g,s,plan.concat([[id,l]])); if(!x) continue;
         const v = random ? Math.random() : evalFor(x,s);
         if(v>bestS){ bestS = v; bestL = l; }
@@ -250,33 +261,37 @@ const SNAP = (function(){
     return best;
   }
   function bestPowerLoc(g,s,plan,level){
-    const P = heroPw(g,s);
-    if(!P.target){ const x = simulate(g,s,plan,0); return {l:0, sc: x ? evalFor(x,s)+.2 : -9}; }
-    let bl = -1, bs = -1e9;
-    for(let l=0;l<NLOC;l++){ const x = simulate(g,s,plan,l); if(!x) continue; const v = level===0 ? Math.random() : evalFor(x,s); if(v>bs){ bs = v; bl = l; } }
-    return {l:bl, sc:bs};
+    const P = heroPw(g,s), opts = P.fx==='glchoice' ? [0,1,2] : [0];
+    let best = null, bs = -1e9;
+    for(const opt of opts) for(let l=0;l<(P.target && opt!==2 ? NLOC : 1);l++){
+      const x = simulate(g,s,plan,[l,opt]); if(!x) continue;
+      const v = evalFor(x,s) + (level===0 ? (Math.random()-.5)*1.5 : 0);
+      if(v>bs){ bs = v; best = [l,opt]; }
+    }
+    return {pick:best, sc:bs};
   }
   function aiTurn(g,s,level){
     if(g.over) return;
     const S = g.side[s], P = heroPw(g,s);
     let r = aiPlan(g,s,level), usePw = null;
     if(canPower(g,s)){
-      S.energy -= P.cost; const r2 = aiPlan(g,s,level); S.energy += P.cost;
-      const bp = bestPowerLoc(g,s,r2.plan,level);
-      if(bp.l>=0 && (level===0 ? Math.random()<.5 : bp.sc > r.sc + .02)){ r = {plan:r2.plan, sc:bp.sc}; usePw = bp.l; }
+      const base = simulate(g,s,r.plan), bp = bestPowerLoc(g,s,r.plan,level), sc0 = base ? evalFor(base,s) : -1e9;
+      /* on garde l'Ultime pour un moment qui compte, sauf au dernier tour ou en danger */
+      const urgent = g.turn>=TURNS || g.hp[s] <= 6;
+      if(bp.pick && bp.sc > sc0 + (urgent ? 0 : .5)) usePw = bp.pick;
     }
     for(const [id,l] of r.plan){ const hi = S.hand.indexOf(id); if(hi>=0) stage(g,s,hi,l); }
-    if(usePw!=null && usePw>=0) stagePower(g,s,usePw);
+    if(usePw) stagePower(g,s,usePw[0],usePw[1]);
     if(level>=1 && !g.snapped[s] && g.turn>=3 && r.sc>1.6 && Math.random()<(level===2?.7:.35)) snap(g,s);
     if(level===2 && g.turn>=5 && g.stake>=2 && r.sc<-1.9 && Math.random()<.6) retreat(g,s);
   }
 
-  /* ---------- decks (18 cartes, 2 copies max) ---------- */
+  /* ---------- decks (12 cartes uniques) ---------- */
   function buildDeck(counts, noise){
     const pool = CARDS.map(c=>c.id).filter(id=>!counts || counts[id]>0);
     const sc = id => { const c = C(id); return (c.atk + c.hp)/Math.max(1,c.cost) + Math.random()*noise; };
     const deck = [];
-    const want = {1:4,2:4,3:3,4:3,5:2,6:2};
+    const want = {1:2,2:3,3:2,4:2,5:2,6:1};
     const have = {};
     const sorted = pool.slice().sort((a,b)=>sc(b)-sc(a));
     for(let pass=0; pass<3 && deck.length<DECK_MAX; pass++){
@@ -294,7 +309,7 @@ const SNAP = (function(){
   const autoDeck = counts => buildDeck(counts, 1.5);
   const loanDeck = () => buildDeck(null, 4);
 
-  return {NLOC, CAP, TURNS, CHANGE, newGame, atkOf, locHp, locAtk, standing, canPlay, stage, unstage, canPower, stagePower, cancelPower, heroPw,
+  return {NLOC, CAP, TURNS, newGame, leads, charge, atkOf, locHp, locAtk, standing, canPlay, stage, unstage, canPower, stagePower, cancelPower, heroPw,
     snap, retreat, endTurn, revealNext, strike, reap, afterCombat, finishTurn, aiTurn, aiDeck, autoDeck, loanDeck, locked, locK, capOf, freeSlot, slotFree, findCard, other};
 })();
 if(typeof module!=='undefined') module.exports = SNAP;

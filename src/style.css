@@ -662,3 +662,33 @@ body.dragging .hcw.sel{opacity:.25}
 .lt .ln{top:10%}
 #s-duel .sghand{height:clamp(100px,17dvh,160px)}
 .arena .lc{gap:6px}
+
+/* ---- 3 lieux de valeur 1/2/3, PV des héros, Ultime ---- */
+#s-duel .arena{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lt{aspect-ratio:4/3!important}
+@media (min-width:640px){.lt{aspect-ratio:16/9!important}}
+.lt .lx{display:none!important}
+@media (min-width:900px){.lt .lx{display:block!important}}
+.lt .ln{top:34%!important;font-size:clamp(.8rem,3.4vw,1.2rem)}
+.lval{position:absolute;top:5px;left:50%;transform:translateX(-50%);z-index:2;min-width:26px;height:26px;padding:0 7px;display:grid;place-items:center;border-radius:13px;background:#0b0e17;border:1.5px solid var(--gold);color:var(--gold);font:400 1.05rem/1 var(--comic)}
+.lval::before{content:"⚔ ";font-size:.7em;margin-right:2px}
+.lt.mine{box-shadow:0 0 0 2px #4aa3ff,0 0 16px rgba(74,163,255,.55)}
+.lt.theirs{box-shadow:0 0 0 2px #ff6b5a,0 0 16px rgba(255,107,90,.5)}
+.lt.strike-p{animation:lstrikeP .7s}
+.lt.strike-e{animation:lstrikeE .7s}
+@keyframes lstrikeP{30%{transform:translateY(10px);filter:brightness(1.6)}}
+@keyframes lstrikeE{30%{transform:translateY(-10px);filter:brightness(1.6)}}
+.lp{display:grid!important}
+#s-duel .hero .hp-pv{clip-path:none;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;min-width:36px;height:38px;padding:0 4px}
+#s-duel .hero .hp-pv.worse{filter:none}
+#s-duel .hero .hp-pv.low{animation:pvlow 1s ease-in-out infinite}
+@keyframes pvlow{50%{box-shadow:0 0 14px rgba(255,80,60,.95)}}
+#s-duel .hpc .pc{display:none}
+#s-duel .hpc .pring{position:absolute;inset:-7px;width:calc(100% + 14px);height:calc(100% + 14px);transform:rotate(-90deg);pointer-events:none}
+#s-duel .hpc .pring circle{fill:none;stroke:#ffd75a;stroke-width:3;stroke-linecap:round}
+#s-duel .hpc .ps{font-size:.62rem}
+#s-duel .hpc .ps.rdy{background:#2f9a4f;border-color:#9dffb0;color:#fff}
+#s-duel .hpc:not(.ok):not(.used):not(.staged) .pimg{filter:saturate(.55) brightness(.75)}
+#ultpick .srow small{max-width:60%}
+.lval{left:5px!important;top:5px!important;transform:none!important}
+.lval{white-space:nowrap;display:flex!important;align-items:center;gap:2px}.lval::before{margin:0}

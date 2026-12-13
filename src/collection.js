@@ -23,7 +23,7 @@ $('#vback').onclick = ()=>{ viewing = null; RENDER.collection(); };
 
 function renderHeroes(){
   $('#hgrid').innerHTML = HERO_KEYS.map(k=>{ const H = HEROES[k], n = save.decks.filter(d=>d.h===k).length;
-    return `<button class="harch" data-hero="${k}" aria-label="${esc(H.n)} : voir le pouvoir"><span class="af">${heroArtC(k)}</span>${n?`<span class="hd">${n} deck${n>1?'s':''}</span>`:''}<span class="hn"><i title="Coût de la compétence">${H.pw.cost}</i><b>${esc(H.n)}</b></span></button>`; }).join('');
+    return `<button class="harch" data-hero="${k}" aria-label="${esc(H.n)} : voir le pouvoir"><span class="af">${heroArtC(k)}</span>${n?`<span class="hd">${n} deck${n>1?'s':''}</span>`:''}<span class="hn"><i title="Ultime">⚡</i><b>${esc(H.n)}</b></span></button>`; }).join('');
 }
 $('#hgrid').addEventListener('click', e=>{ const b = e.target.closest('[data-hero]'); if(b) openHero(b.dataset.hero); });
 $('#mdlist').addEventListener('click', e=>{ if(e.target.closest('[data-newdeck]')){ colSub = 'heroes'; RENDER.collection(); toast('Choisissez un héros pour créer un deck.'); return; } const b = e.target.closest('[data-edit]'); if(b) openDeck(+b.dataset.edit); });
@@ -49,7 +49,7 @@ let heroOpen = null;
 function openHero(k){
   heroOpen = k; const H = HEROES[k];
   $('#hport').innerHTML = heroArtC(k); $('#hname').textContent = H.n; $('#htitle').textContent = H.t || '';
-  $('#hpow').innerHTML = `<span class="pimg big">${powArtC(k)}<span class="pc">${H.pw.cost}</span></span><div><b>${esc(H.pw.n)}</b><p>${esc(H.pw.txt)}</p><small class="hint" style="margin:0;text-align:left;display:block">Une fois par tour en duel, coûte ${H.pw.cost} énergie.</small></div>`;
+  $('#hpow').innerHTML = `<span class="pimg big">${powArtC(k)}<span class="pc">⚡</span></span><div><b>Ultime : ${esc(H.pw.n)}</b><p>${esc(H.pw.txt)}</p><small class="hint" style="margin:0;text-align:left;display:block">Gratuite, une fois par partie, dès que votre héros a perdu ${ULT_CHARGE} PV.</small></div>`;
   const ds = save.decks.map((d,i)=>({d,i})).filter(x=>x.d.h===k);
   $('#hdecks').innerHTML = ds.map(x=>`<button class="mdeck" data-hedit="${x.i}"><span class="ma">${heroArtC(k)}</span><span><b>${esc(x.d.n)}</b><small>${x.d.ids.length}/${DECK_MAX}</small></span><span class="chev">›</span></button>`).join('');
   $('#hcreate').disabled = save.decks.length>=MAXDECKS;
@@ -109,7 +109,7 @@ $('#dkdel').onclick = async ()=>{
 function openZoom(id, v){
   const c = CARD(id), n = (v ? v.counts : save.counts)[id] || 0;
   $('#zcard').innerHTML = cardHTML(c, {ghost: !v && n===0});
-  $('#zdesc').innerHTML = `<h3>${esc(c.name)}</h3><div class="zstats"><span class="c"><i>${c.cost}</i>énergie</span><span class="a"><i>${c.atk}</i>dégâts</span><span class="h"><i>${c.hp}</i>vie</span></div><p class="zf">${esc(c.flav)}</p><p class="hint" style="margin:0">${c.token ? 'Jeton' : v ? `${esc(v.name)} en possède ${n}.` : n ? `${n} exemplaire${n>1?'s':''} · 2 maximum par deck` : 'Vous ne la possédez pas encore.'}</p>`;
+  $('#zdesc').innerHTML = `<h3>${esc(c.name)}</h3><div class="zstats"><span class="c"><i>${c.cost}</i>énergie</span><span class="a"><i>${c.atk}</i>dégâts</span><span class="h"><i>${c.hp}</i>vie</span></div><p class="zf">${esc(c.flav)}</p><p class="hint" style="margin:0">${c.token ? 'Jeton' : v ? `${esc(v.name)} en possède ${n}.` : n ? `${COPY_MAX>1 ? `${n} exemplaire${n>1?'s':''} · ${COPY_MAX} maximum par deck` : 'Une seule fois par deck'}` : 'Vous ne la possédez pas encore.'}</p>`;
   const act = $('#zactions'); act.innerHTML = '';
   if(!v && !c.token){
     if(n===0){ const b = document.createElement('button'); b.className = 'btn'; b.textContent = `Fabriquer · ${CRAFT} cr`; b.disabled = save.lunes < CRAFT; b.onclick = ()=>craft(id); act.appendChild(b); }

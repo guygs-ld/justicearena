@@ -201,7 +201,8 @@ function heroArt(k){
 
 /* ---------- illustrations des compétences de héros (selon l'effet) ---------- */
 function powerArt(fx){
-  const m = hpMatch(fx), k = m ? m.pat.split(':')[0] : 'energy';
+  const m = hpMatch(fx), k0 = m ? m.pat.split(':')[0] : 'energy';
+  const k = {glchoice:'con', batarang:'gadget', copyrnd:'mimic'}[k0] || k0;
   const P = {
     dmgOne:{h:8,   g:'<path d="M18 44 L86 54 L86 60 L18 50Z" fill="#ff5a3c"/><path d="M18 50 L86 66 L86 72 L18 56Z" fill="#ff5a3c"/><path d="M22 46 L86 56 M22 52 L86 68" stroke="#fff3b0" stroke-width="2.2"/><circle cx="18" cy="47" r="7" fill="#ffe28a"/><circle cx="18" cy="53" r="7" fill="#ffe28a"/><circle cx="84" cy="62" r="12" fill="#ffb347" opacity=".75"/>'},
     dmgAll:{h:20,  g:'<circle cx="50" cy="50" r="10" fill="#fff3b0"/><circle cx="50" cy="50" r="22" fill="none" stroke="#ff9a3c" stroke-width="6"/><circle cx="50" cy="50" r="36" fill="none" stroke="#ff5a3c" stroke-width="4" stroke-dasharray="10 6"/>'},
@@ -213,6 +214,7 @@ function powerArt(fx){
     mimic:{h:150,  g:'<path d="M50 22 Q74 22 74 50 Q74 78 50 78Z" fill="#7cf0c0"/><path d="M50 22 Q26 22 26 50 Q26 78 50 78Z" fill="#2f8f70"/><circle cx="40" cy="46" r="4" fill="#ffd23c"/><circle cx="60" cy="46" r="4" fill="#ff5a3c"/><path d="M38 62 Q50 68 62 62" stroke="#0b0e17" stroke-width="3" fill="none"/>'},
     gadget:{h:45,  g:'<rect x="14" y="44" width="72" height="14" rx="4" fill="#e6c35c"/><rect x="20" y="36" width="14" height="28" rx="3" fill="#c9a03a" stroke="#6b4e10" stroke-width="2"/><rect x="43" y="36" width="14" height="28" rx="3" fill="#c9a03a" stroke="#6b4e10" stroke-width="2"/><rect x="66" y="36" width="14" height="28" rx="3" fill="#c9a03a" stroke="#6b4e10" stroke-width="2"/><circle cx="50" cy="51" r="5" fill="#fff3b0"/>'},
     draw:{h:260,   g:'<rect x="26" y="28" width="30" height="42" rx="4" fill="#3a6fd6" stroke="#e6c35c" stroke-width="3" transform="rotate(-12 41 49)"/><rect x="44" y="30" width="30" height="42" rx="4" fill="#5a8ff0" stroke="#e6c35c" stroke-width="3" transform="rotate(10 59 51)"/>'},
+    sun:{h:45,     g:'<circle cx="50" cy="50" r="18" fill="#fff3b0"/><circle cx="50" cy="50" r="13" fill="#ffd23c"/>'+Array.from({length:12},(_,i)=>{ const a=i*Math.PI/6; return `<path d="M${(50+24*Math.cos(a)).toFixed(1)} ${(50+24*Math.sin(a)).toFixed(1)} L${(50+38*Math.cos(a)).toFixed(1)} ${(50+38*Math.sin(a)).toFixed(1)}" stroke="#ffe28a" stroke-width="4" stroke-linecap="round"/>`; }).join('')},
     energy:{h:205, g:'<path d="M56 16 L30 56 L48 56 L42 86 L70 42 L52 42Z" fill="#9fd4ff" stroke="#eaf6ff" stroke-width="3" stroke-linejoin="round"/>'}
   }[k] || {h:205, g:''};
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="pg" cx="45%" cy="40%" r="70%"><stop offset="0" stop-color="${hsl(P.h,70,38)}"/><stop offset="1" stop-color="${hsl(P.h,60,10)}"/></radialGradient></defs><rect width="100" height="100" fill="url(#pg)"/>${Array.from({length:10},(_,i)=>`<path d="M50 50 L${(50+70*Math.cos(i*.628)).toFixed(1)} ${(50+70*Math.sin(i*.628)).toFixed(1)} L${(50+70*Math.cos(i*.628+.25)).toFixed(1)} ${(50+70*Math.sin(i*.628+.25)).toFixed(1)}Z" fill="#fff" opacity=".06"/>`).join('')}${P.g}</svg>`;

@@ -101,9 +101,9 @@ function heroRowHTML(k){
       <span class="tag">Héros</span>
       <input class="an" data-k="n" value="${esc(H.n)}" maxlength="24" aria-label="Nom du héros"${dis}>
       <input class="fl" data-k="t" value="${esc(H.t)}" maxlength="40" placeholder="Titre" aria-label="Titre"${dis}>
-      <input data-k="pn" value="${esc(H.pw.n)}" maxlength="30" aria-label="Nom de la compétence"${dis}>
+      <input data-k="pn" value="${esc(H.pw.n)}" maxlength="30" aria-label="Nom de l'Ultime" placeholder="Nom de l'Ultime"${dis}>
       <div class="nums">
-        <label>Coût<input class="num" data-k="pc" type="number" inputmode="numeric" min="0" max="6" value="${H.pw.cost}"${dis}></label>
+        <span></span>
         <label>Valeur N<input class="num" data-k="pn2" type="number" inputmode="numeric" min="1" max="9" value="${m.n!=null?m.n:''}" ${m.n==null?'disabled':''}${dis}></label>
         <span></span>
       </div>
@@ -136,7 +136,7 @@ function commitHero(row){
   const n = v('n').value.trim(); if(n && n!==b.n) e.n = n; else delete e.n;
   const t = v('t').value; if(t!==b.t) e.t = t; else delete e.t;
   const pn = v('pn').value.trim(); if(pn && pn!==b.pn) e.pn = pn; else delete e.pn;
-  const pc = v('pc').value; if(pc!=='' && +pc!==b.pc) e.pc = +pc; else delete e.pc;
+  delete e.pc;
   let pat = v('pfx').value; const nIn = v('pn2'), hasN = pat.includes('N');
   nIn.disabled = !hasN || !cfgCanEdit; if(hasN && !nIn.value) nIn.value = 2;
   const fx = hasN ? pat.replace('N', Math.max(1, Math.min(9, +nIn.value||2))) : pat;
